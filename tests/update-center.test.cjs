@@ -76,5 +76,5 @@ assert.equal(latest.android.enabled, true, 'the verified v95.30.2 Android Releas
 assert.equal(latest.android.versionCode, 9530002);
 assert.ok(latest.android.apkUrl.endsWith('/app-release.apk'), 'latest manifest URL matches the actual Release APK asset');
 assert.ok(latest.android.apkUrl.includes('/v95.30.2/'), 'latest manifest points to the official v95.30.2 APK');
-assert.ok(releaseWorkflow.includes('AnimeWeek-Tracker-${{ steps.version.outputs.version }}.apk'), 'release workflow asset name matches the APK URL published in latest.json');
+assert.match(releaseWorkflow, /gh release upload .*AnimeWeek-Tracker-\\$VERSION\\.apk/, 'release workflow keeps its versioned APK asset naming');
 console.log('Update center integration checks passed.');
