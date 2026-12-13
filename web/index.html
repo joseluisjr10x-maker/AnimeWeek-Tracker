@@ -3618,7 +3618,7 @@ document.getElementById('importFile').onchange=async e=>{
       if(parsed.profile&&typeof parsed.profile==='object'&&!Array.isArray(parsed.profile))profile={...profile,...parsed.profile};
       const snapshot=JSON.stringify(data);
       const persisted=await persistTrackerSnapshot(snapshot);
-      if(!persisted.localVerified&&!persisted.idbVerified)throw new Error('No se pudo verificar la copia importada.');
+      if(!persisted.localVerified||!persisted.idbVerified)throw new Error('No se pudieron verificar las dos copias locales de la importación.');
       if(parsed.profile&&typeof parsed.profile==='object'&&!Array.isArray(parsed.profile)){
        const profileSnapshot=JSON.stringify(profile);
        let profileLocal=false,profileDb=false;
