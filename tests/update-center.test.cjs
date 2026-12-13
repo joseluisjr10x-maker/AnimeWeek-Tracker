@@ -71,10 +71,10 @@ assert.match(paths, /external-files-path/, 'FileProvider exposes private downloa
 assert.match(gradle, /9530002/, 'native versionCode has been advanced');
 assert.equal(pkg.version, '95.30.2');
 assert.equal(latest.appId, 'com.animeweek.tracker');
-assert.equal(latest.version, '95.30.1');
-assert.equal(latest.android.enabled, true, 'the verified v95.30.1 Android Release is enabled');
-assert.equal(latest.android.versionCode, 9530001);
+assert.equal(latest.version, '95.30.2');
+assert.equal(latest.android.enabled, true, 'the verified v95.30.2 Android Release is enabled');
+assert.equal(latest.android.versionCode, 9530002);
 assert.ok(latest.android.apkUrl.endsWith('/app-release.apk'), 'latest manifest URL matches the actual Release APK asset');
-assert.ok(latest.android.apkUrl.includes('/v95.30.1/'), 'latest manifest points to the official v95.30.1 APK');
+assert.ok(latest.android.apkUrl.includes('/v95.30.2/'), 'latest manifest points to the official v95.30.2 APK');
 assert.ok(releaseWorkflow.includes('AnimeWeek-Tracker-${{ steps.version.outputs.version }}.apk'), 'release workflow asset name matches the APK URL published in latest.json');
 console.log('Update center integration checks passed.');
