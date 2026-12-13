@@ -3630,8 +3630,15 @@ document.getElementById('importFile').onchange=async e=>{
       showSaveStatus('Importación guardada y verificada en el almacenamiento local.');
       alert('Copia de AnimeWeek Tracker importada correctamente. Se verificó el guardado local.');
      }catch(persistError){
-      data=previousData;profile=previousProfile;render();renderProfile();
-      throw new Error('La importación no se confirmó. Tus datos anteriores siguen en memoria. '+(persistError?.message||'Error de persistencia.'));
+      data=previousData;profile=previousProfile;
+      const rollbackSnapshot=JSON.stringify(previousData);
+      try{localStorage.setItem(STORAGE_KEY,rollbackSnapshot);}catch(_){}
+      try{await idbRequest('readwrite',rollbackSnapshot,STORAGE_KEY);}catch(_){}
+      const rollbackProfile=JSON.stringify(previousProfile||{});
+      try{localStorage.setItem(PROFILE_KEY,rollbackProfile);}catch(_){}
+      try{await idbRequest('readwrite',rollbackProfile,PROFILE_KEY);}catch(_){}
+      render();renderProfile();
+      throw new Error('La importación no se confirmó. Se restauró el estado anterior siempre que el almacenamiento lo permitió. '+(persistError?.message||'Error de persistencia.'));
      }
    }
  }catch(err){alert(`No se pudo importar “${f.name}”.\n\n${err.message||'Error de lectura.'}`);}
