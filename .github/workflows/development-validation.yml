@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/agenda-management-rebuild
+      - fix/backup-import-persistence
   workflow_dispatch:
 
 permissions:
