@@ -6,7 +6,7 @@ const start = html.indexOf('let storageWarningShown=false, saveSequence=0, saveQ
 const end = html.indexOf('function anime(id)', start);
 assert(start >= 0 && end > start, 'No se encontró el módulo de persistencia');
 const code = html.slice(start, end);
-function makeContext(localValue, dbValue) {
+function makeContext(localValue, dbValue, failures = {}) {
   const local = new Map();
   if (localValue !== undefined) local.set('animeweek-tracker-v1', localValue);
   const db = new Map();
@@ -16,10 +16,10 @@ function makeContext(localValue, dbValue) {
     data: {}, profile: {}, saveSequence: 0, storageWarningShown: false,
     localStorage: {
       getItem: key => { if (!local.has(key)) return null; return local.get(key); },
-      setItem: (key, value) => local.set(key, String(value))
+      setItem: (key, value) => { if (failures.localWrite) throw new Error('local quota'); local.set(key, String(value)); }
     },
     idbRequest: async (mode, value, key='animeweek-tracker-v1') => {
-      if (mode === 'readwrite') { db.set(key, value); return; }
+      if (mode === 'readwrite') { if (failures.dbWrite) throw new Error('IndexedDB unavailable'); db.set(key, value); return; }
       return db.get(key);
     },
     render: () => {}, renderProfile: () => {},
@@ -43,6 +43,10 @@ const makeData = (title, revision) => JSON.stringify({
   assert.strictEqual(result.idbVerified, true);
   assert.strictEqual(ctx.local.get('animeweek-tracker-v1'), fresh);
   assert.strictEqual(ctx.db.get('animeweek-tracker-v1'), fresh);
+
+  // If both storage systems fail, persistence must reject rather than report success.
+  const failing = makeContext(undefined, undefined, {localWrite:true, dbWrite:true});
+  await assert.rejects(() => failing.persistTrackerSnapshot(fresh), /No se pudo verificar ninguna copia local/);
 
   // A stale secondary copy must not replace a newer primary copy.
   const newer = makeData('Actual', 200);
