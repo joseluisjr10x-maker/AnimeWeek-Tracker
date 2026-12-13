@@ -1187,26 +1187,45 @@ let data=load();function load(){try{const s=localStorage.getItem(STORAGE_KEY);if
 function idbRequest(mode, value, key=STORAGE_KEY){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB no está disponible'));return;}const req=indexedDB.open(FALLBACK_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('state'))db.createObjectStore('state');};req.onerror=()=>reject(req.error||new Error('No se pudo abrir la base local'));req.onsuccess=()=>{const db=req.result;let tx;try{tx=db.transaction('state',mode);const store=tx.objectStore('state');const op=mode==='readwrite'?store.put(value,key):store.get(key);op.onsuccess=()=>resolve(op.result);op.onerror=()=>reject(op.error||new Error('Error de almacenamiento'));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||new Error('Error de transacción'));};}catch(err){db.close();reject(err);}};});}
 let saveWarningShown=false;
 function showSaveStatus(message, bad=false){let el=document.getElementById('saveStorageStatus');if(!el){el=document.createElement('div');el.id='saveStorageStatus';el.style.cssText='position:fixed;z-index:99999;left:12px;right:12px;bottom:18px;padding:12px 14px;border-radius:12px;background:#173b32;color:#e9fff6;border:1px solid #39846d;box-shadow:0 8px 28px #0008;font:600 13px/1.4 system-ui';document.body.appendChild(el);}el.style.background=bad?'#512626':'#173b32';el.style.borderColor=bad?'#b85c5c':'#39846d';el.textContent=message;clearTimeout(window.__saveStatusTimer);window.__saveStatusTimer=setTimeout(()=>el.remove(),7000);}
-let storageWarningShown=false, saveSequence=0;
-function save(){const snapshot=JSON.stringify(data);const seq=++saveSequence;let localOk=false;try{localStorage.setItem(STORAGE_KEY,snapshot);localOk=true;}catch(e){console.warn('localStorage no disponible o sin espacio; se usará IndexedDB.',e);}
- // Guardar también en IndexedDB para tener una segunda copia local. No bloquea la interfaz.
- idbRequest('readwrite',snapshot,STORAGE_KEY).then(()=>{if(!localOk&&!storageWarningShown){storageWarningShown=true;showSaveStatus('Tus cambios se guardaron en la base local alternativa. Exporta una copia JSON desde Ajustes para mayor seguridad.');}}).catch(err=>{console.error('Falló IndexedDB.',err);if(!localOk&&seq===saveSequence&&!storageWarningShown){storageWarningShown=true;showSaveStatus('No se pudo confirmar el guardado local. Exporta una copia JSON ahora; evita cerrar esta pestaña hasta hacerlo.',true);}});
- render();}
+let storageWarningShown=false, saveSequence=0, saveQueue=Promise.resolve();
+function isValidStoredTracker(value){try{const parsed=typeof value==='string'?JSON.parse(value):value;return !!(parsed&&Array.isArray(parsed.anime)&&parsed.schedule&&typeof parsed.schedule==='object'&&!Array.isArray(parsed.schedule));}catch(_){return false;}}
+function storedRevision(value){try{const parsed=typeof value==='string'?JSON.parse(value):value;return Number.isFinite(Number(parsed?._persistenceRevision))?Number(parsed._persistenceRevision):0;}catch(_){return 0;}}
+function persistTrackerSnapshot(snapshot){
+ const revision=storedRevision(snapshot);
+ saveQueue=saveQueue.catch(()=>{}).then(async()=>{
+  let localError=null,idbError=null;
+  try{localStorage.setItem(STORAGE_KEY,snapshot);}catch(err){localError=err;}
+  try{await idbRequest('readwrite',snapshot,STORAGE_KEY);}catch(err){idbError=err;}
+  let localVerified=false,idbVerified=false;
+  try{localVerified=localStorage.getItem(STORAGE_KEY)===snapshot;}catch(_){}
+  try{idbVerified=(await idbRequest('readonly',undefined,STORAGE_KEY))===snapshot;}catch(_){}
+  if(!localVerified&&!idbVerified)throw new Error('No se pudo verificar ninguna copia local. '+(localError?.message||idbError?.message||''));
+  if(!localVerified||!idbVerified)showSaveStatus('Tus datos se guardaron en una sola copia local. Exporta un respaldo JSON y revisa el almacenamiento del dispositivo.',true);
+  return {revision,localVerified,idbVerified};
+ });
+ return saveQueue;
+}
+function save(){
+ data._persistenceRevision=Math.max(Date.now(),Number(data._persistenceRevision)||0,++saveSequence);
+ const snapshot=JSON.stringify(data);
+ const pending=persistTrackerSnapshot(snapshot);
+ pending.catch(err=>{console.error('Falló la persistencia local.',err);if(!storageWarningShown){storageWarningShown=true;showSaveStatus('No se pudo confirmar el guardado local. Exporta una copia JSON ahora; evita cerrar esta app hasta hacerlo.',true);}});
+ render();
+ return pending;
+}
 async function restoreFallbackStorage(){
- let localValid=false;
- try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const parsed=JSON.parse(raw);if(parsed&&Array.isArray(parsed.anime)&&parsed.schedule&&typeof parsed.schedule==='object'){localValid=true;}}}catch(e){console.warn('El almacenamiento principal no se pudo leer correctamente; se intentará recuperar la copia alternativa.',e);}
- try{
-   const fallback=await idbRequest('readonly',undefined,STORAGE_KEY);
-   if(!localValid&&fallback){
-     const parsed=typeof fallback==='string'?JSON.parse(fallback):fallback;
-     if(parsed&&Array.isArray(parsed.anime)&&parsed.schedule&&typeof parsed.schedule==='object'){
-       data=parsed;
-       try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(_){ }
-       showSaveStatus('Se recuperaron tus datos desde la copia local alternativa. Exporta un respaldo JSON para mayor seguridad.');
-       render();
-     }
-   }
- }catch(e){console.warn('No se pudo recuperar la copia alternativa de la biblioteca.',e);}
+ let localRaw=null,fallbackRaw=null,localValid=false,fallbackValid=false;
+ try{localRaw=localStorage.getItem(STORAGE_KEY);localValid=isValidStoredTracker(localRaw);}catch(e){console.warn('No se pudo leer el almacenamiento principal.',e);}
+ try{fallbackRaw=await idbRequest('readonly',undefined,STORAGE_KEY);fallbackValid=isValidStoredTracker(fallbackRaw);}catch(e){console.warn('No se pudo leer la copia alternativa.',e);}
+ if(fallbackValid&&(!localValid||storedRevision(fallbackRaw)>storedRevision(localRaw))){
+  data=typeof fallbackRaw==='string'?JSON.parse(fallbackRaw):fallbackRaw;
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(_){}
+  showSaveStatus('Se recuperó la revisión más reciente desde la copia local alternativa.');
+  render();
+ }else if(localValid){
+  data=typeof localRaw==='string'?JSON.parse(localRaw):localRaw;
+ }
+
  let profileValid=false;
  try{const raw=localStorage.getItem(PROFILE_KEY);if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){profileValid=true;}}}catch(e){console.warn('El perfil principal no se pudo leer correctamente; se intentará recuperar la copia alternativa.',e);}
  try{
@@ -3592,7 +3611,28 @@ document.getElementById('importFile').onchange=async e=>{
      if(!confirm('Esto reemplazará los datos actuales de AnimeWeek Tracker. Antes de importar descargaré una copia de seguridad de los datos actuales. ¿Continuar?'))return;
      const backupSaved=await downloadBackup(`AnimeWeek_Backup_PreImportacion_${localBackupStamp()}.json`);
      if(!backupSaved){alert('No se confirmó la creación de la copia previa. La importación se canceló y tus datos actuales no se modificaron.');return;}
-     data=safeBackup;if(parsed.profile&&typeof parsed.profile==='object'&&!Array.isArray(parsed.profile)){profile={...profile,...parsed.profile};saveProfile();}save();alert('Copia de AnimeWeek Tracker importada correctamente. Biblioteca, agenda y perfil restaurados cuando estaban incluidos en la copia.');
+     const previousData=data,previousProfile=profile;
+     try{
+      data=safeBackup;
+      data._persistenceRevision=Math.max(Date.now(),Number(previousData?._persistenceRevision)||0)+1;
+      if(parsed.profile&&typeof parsed.profile==='object'&&!Array.isArray(parsed.profile))profile={...profile,...parsed.profile};
+      const snapshot=JSON.stringify(data);
+      const persisted=await persistTrackerSnapshot(snapshot);
+      if(!persisted.localVerified&&!persisted.idbVerified)throw new Error('No se pudo verificar la copia importada.');
+      if(parsed.profile&&typeof parsed.profile==='object'&&!Array.isArray(parsed.profile)){
+       const profileSnapshot=JSON.stringify(profile);
+       let profileLocal=false,profileDb=false;
+       try{localStorage.setItem(PROFILE_KEY,profileSnapshot);profileLocal=localStorage.getItem(PROFILE_KEY)===profileSnapshot;}catch(_){}
+       try{await idbRequest('readwrite',profileSnapshot,PROFILE_KEY);profileDb=(await idbRequest('readonly',undefined,PROFILE_KEY))===profileSnapshot;}catch(_){}
+       if(!profileLocal&&!profileDb)throw new Error('La biblioteca se guardó, pero no se pudo verificar el perfil importado.');
+      }
+      render();renderProfile();
+      showSaveStatus('Importación guardada y verificada en el almacenamiento local.');
+      alert('Copia de AnimeWeek Tracker importada correctamente. Se verificó el guardado local.');
+     }catch(persistError){
+      data=previousData;profile=previousProfile;render();renderProfile();
+      throw new Error('La importación no se confirmó. Tus datos anteriores siguen en memoria. '+(persistError?.message||'Error de persistencia.'));
+     }
    }
  }catch(err){alert(`No se pudo importar “${f.name}”.\n\n${err.message||'Error de lectura.'}`);}
  finally{e.target.value='';}
