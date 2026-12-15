@@ -55,6 +55,11 @@ android {
         }
     }
     buildTypes {
+        // Development APKs install alongside the stable app and use separate app data.
+        debug {
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
