@@ -5,9 +5,11 @@ const html=fs.readFileSync(require('path').join(__dirname,'..','web','index.html
 function sliceBetween(start,end){const a=html.indexOf(start),b=html.indexOf(end,a);assert(a>=0&&b>a,'No se encontró '+start);return html.slice(a,b);}
 const metadata=sliceBetween('function episodeMetadataFromAniList(media,checkedAt=','async function ensureAniListEpisodeMetadata(a,force=false){');
 const anchor=sliceBetween('function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capacities,days){','function normalizeNonAiringSlots(proposal, sourceIds, days){');
-const context={airingDayFromTimestamp:()=> 'miércoles',anime:id=>({id,title:id,watched:2}),slotEpisodeNumber:slot=>Number(String(slot?.ep||'').match(/[0-9]+/)?.[0]||0)};
+const cleanup=sliceBetween('function removeUnavailableEpisodeSlots(proposal,days=','function fillEveryAvailableSlot(proposal, sourceIds, behindIds=[]){');
+const library={airing:{id:'airing',title:'En emisión',watched:2,episodes:12,totalEpisodesKnown:true,airedEpisodes:5,airedEpisodesKnown:true,anilistStatus:'RELEASING'},upcoming:{id:'upcoming',title:'Próximo',watched:0,episodes:13,totalEpisodesKnown:true,airedEpisodes:0,airedEpisodesKnown:true,anilistStatus:'NOT_YET_RELEASED'}};
+const context={airingDayFromTimestamp:()=> 'miércoles',anime:id=>library[id],slotEpisodeNumber:slot=>Number(String(slot?.ep||'').match(/[0-9]+/)?.[0]||0)};
 vm.createContext(context);
-vm.runInContext(metadata+String.fromCharCode(10)+anchor,context);
+vm.runInContext(metadata+String.fromCharCode(10)+anchor+String.fromCharCode(10)+cleanup,context);
 const now=1000;
 const releasing={episodes:12,status:'RELEASING',airedSchedule:{nodes:[1,2,3,4,5].map(episode=>({episode,airingAt:100+episode}))},futureSchedule:{nodes:[{episode:6,airingAt:1100}]},nextAiringEpisode:{episode:6,airingAt:1100}};
 const meta=context.episodeMetadataFromAniList(releasing,'2026-12-15T00:00:00.000Z',now);
@@ -38,4 +40,8 @@ context.prepareAiringAnchor(proposal,'airing','miércoles',6,5,{lunes:2,martes:2
 assert.deepEqual(JSON.parse(JSON.stringify(proposal.schedule)),{lunes:[{id:'airing',ep:'Episodio 5'}],martes:[],miércoles:[]});
 assert.equal(proposal.airingInfo.airing.nextEpisode,0);
 assert.equal(proposal.nextAiringById.airing,6);
+
+const cleanupProposal={schedule:{lunes:[{id:'airing',ep:'Episodio 5'},{id:'airing',ep:'Episodio 6'}],martes:[{id:'airing',ep:'Episodio 13'},{id:'upcoming',ep:'Episodio 1'}]},animeUpdates:{}};
+context.removeUnavailableEpisodeSlots(cleanupProposal,['lunes','martes']);
+assert.deepEqual(JSON.parse(JSON.stringify(cleanupProposal.schedule)),{lunes:[{id:'airing',ep:'Episodio 5'}],martes:[]});
 console.log('OK: total, episodios emitidos, próximos estrenos y bloqueo de capítulos futuros.');
