@@ -90,6 +90,7 @@ assert.equal((capacityProposal.schedule.domingo||[]).filter(x=>x?.id).length,1);
 assert(capacityProposal.waitlist.some(x=>x.id==='existing'),'El anime desplazado por capacidad debe permanecer en espera');
 
 // A09/A10: queued title must not take the old slot while an airing anchor is recalculated.
+context.getAgendaCapacities = () => capacities;
 context.data = {
   schedule: {lunes:[{id:'existing',ep:'Episodio 3'}], martes:[{id:'existing',ep:'Episodio 4'}], miércoles:[{id:'blocker',ep:'Episodio 2'}]},
   doneSlots: {}, waitlist: [{id:'waiting',reason:'random'}], settings: {}
