@@ -25,6 +25,8 @@ assert.match(index, /episodeAvailabilityMarkup\(a\)/, 'anime details display tot
 assert.match(index, /canScheduleEpisode\(a,episode/, 'agenda scheduling validates episode availability');
 assert.match(index, /id="optionalGrid"/, 'Sunday optional extras remain available in the weekly agenda');
 assert.match(index, /function toggleOptional/, 'optional Sunday extras retain their completion control');
+assert.match(index, /const fixed=\[\{day:'lunes',id:'ippo'.*?day:'miércoles',id:'ippo'/, 'Hajime no Ippo remains the default fixed anime on Monday and Wednesday');
+assert.doesNotMatch(index.match(/const fixed=\[[^\]]*\]/)?.[0] || '', /black-clover-old/, 'the removed Black Clover season is not reintroduced by default');
 assert.match(index, /agenda-notice-visibility[\s\S]*?\.notice\{display:none!important\}/, 'informational notice boxes are hidden without deleting their markup');
 assert.match(index, /<\/body>\s*<\/html>\s*$/, 'document has a single final HTML close');
 assert.match(index, /nativeBridge\.saveJson\(safeName,json,requestId\)/, 'Android backup passes its confirmation callback ID');
