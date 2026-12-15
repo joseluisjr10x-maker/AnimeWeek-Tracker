@@ -2106,20 +2106,33 @@ function normalizeBroadcastDay(day){
 function applyDetectedAiringToAgenda(a){
  if(!a||!a.airingDay||isWeeklyFixedAnime(a))return {moved:false,reason:'fixed-or-no-day'};
  const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
- const capacities=getAgendaCapacities();
+ const info=episodeAvailabilityFor(a),available=info.availableEpisodes;
+ if(available==null)return {moved:false,reason:'availability-unknown'};
+ const watched=Math.max(0,Number(a.watched)||0);
  let source=null,slotIndex=-1;
  for(const day of days){const idx=(data.schedule[day]||[]).findIndex(slot=>slot?.id===a.id);if(idx>=0){source=day;slotIndex=idx;break}}
  if(!source)return {moved:false,reason:'not-in-agenda'};
- if(source===a.airingDay)return {moved:false,reason:'already-correct'};
- const target=data.schedule[a.airingDay]||[];
- if(target.length>=capacities[a.airingDay]){a.airingMovePending=true;return {moved:false,reason:'capacity',from:source,to:a.airingDay}}
- const [slot]=data.schedule[source].splice(slotIndex,1);
- data.schedule[a.airingDay].push({...slot,ep:a.nextLabel||slot.ep});
+ const slot=data.schedule[source][slotIndex],existingEpisode=slotEpisodeNumber(slot);
+ const episode=existingEpisode&&existingEpisode<=available?existingEpisode:watched+1;
+ if(episode>available){
+  data.schedule[source].splice(slotIndex,1);
+  queueEntry(a.id,'awaiting-episode-release');
+  return {moved:false,reason:'no-new-emitted-episode',from:source};
+ }
+ const updatedSlot={...slot,ep:`Episodio ${episode}`};
+ if(source===a.airingDay){data.schedule[source][slotIndex]=updatedSlot;a.airingMovePending=false;return {moved:false,reason:'already-correct',updated:true};}
+ const capacities=getAgendaCapacities(),target=data.schedule[a.airingDay]||[];
+ if(target.filter(x=>x?.id&&anime(x.id)).length>=capacities[a.airingDay]){
+  data.schedule[source][slotIndex]=updatedSlot;
+  a.airingMovePending=true;
+  return {moved:false,reason:'capacity',from:source,to:a.airingDay};
+ }
+ const [moved]=data.schedule[source].splice(slotIndex,1);
+ target.push({...moved,ep:`Episodio ${episode}`});
  a.airingMovePending=false;
- return {moved:true,from:source,to:a.airingDay};
+ return {moved:true,from:source,to:a.airingDay,episode};
 }
-
-async function recheckAnimeAiring(id){
+function recheckAnimeAiring(id){
  const a=anime(id);if(!a)return;
  const button=document.getElementById('recheckAiringBtn');if(button){button.disabled=true;button.textContent='Consultando AniList…'}
  const result=await detectAiringForAnime(a);
@@ -3173,7 +3186,7 @@ function placeInDay(id,day){
  if(!hasFreeCapacity(day))return false;
  // Reutiliza primero cualquier slot vacío o huérfano (ID que ya no existe en biblioteca).
  const emptyIndex=firstEmptySlotIndex(day);
- const slot={id,ep:a.nextLabel||`Episodio ${(Number(a.watched)||0)+1}`};
+ const slot={id,ep:`Episodio ${nextEpisode}`};
  if(emptyIndex>=0)data.schedule[day][emptyIndex]=slot;else data.schedule[day].push(slot);
  data.waitlist=(data.waitlist||[]).filter(x=>x.id!==id);
  return true;
