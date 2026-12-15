@@ -1230,7 +1230,7 @@ async function restoreFallbackStorage(){
    if(latestRaw){const latestParsed=JSON.parse(latestRaw);latestLocalValid=!!(latestParsed&&Array.isArray(latestParsed.anime)&&latestParsed.schedule&&typeof latestParsed.schedule==='object');latestLocalData=latestLocalValid?latestParsed:null;}
    else{latestLocalData=null;latestLocalValid=false;}
   }catch(_){latestLocalData=null;latestLocalValid=false;}
-  const localStamp=Number(latestLocalData?.updatedAt)||0,fallbackStamp=Number(fallbackData?.updatedAt)||0;
+  const localStamp=Math.max(Number(latestLocalData?.updatedAt)||0,Number(data?.updatedAt)||0),fallbackStamp=Number(fallbackData?.updatedAt)||0;
   // Recuperar IndexedDB solo si es la copia válida más reciente; nunca revivir una copia antigua.
   if(fallbackValid&&(!latestLocalValid||fallbackStamp>localStamp)){
    data=fallbackData;
