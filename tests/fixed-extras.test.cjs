@@ -102,4 +102,16 @@ assert.ok(data.waitlist.some(x=>x.id==='old'), 'El anime reemplazado debe conser
  assert.equal(closeCount,0,'Confirmar no debe cerrar el modal ni retroceder el historial');
  assert.equal(modalCount,1,'La configuración debe volver a mostrarse directamente');
 
+ // Home daily plan must show all configured fixed extras for the selected day.
+ context.fixed=[
+  {day:'lunes',id:'scheduled',ep:'Episodio 5'},
+  {day:'lunes',id:'queued',ep:'Episodio 3'},
+  {day:'martes',id:'airing',ep:'Episodio 2'}
+ ];
+ context.getTodayName=()=> 'lunes';
+ vm.runInContext(between('function getTodayPlanItems(day=getTodayName()){','function renderHome(){'),context);
+ const todayPlan=run('getTodayPlanItems("lunes")');
+ assert.deepEqual(Array.from(todayPlan.map(x=>x.id)),['scheduled','queued'],'El plan de hoy debe incluir todos los extras fijos configurados ese día');
+ assert.ok(todayPlan.every(x=>x.kind==='fixed'&&x.label==='Extra fijo'),'Los extras deben identificarse como extras fijos');
+ assert.equal(run('getTodayPlanItems("martes").length'),1,'Solo deben aparecer extras del día actual');
 console.log('OK: extras fijos, elegibilidad visual y cambio de anime sin duplicados.');
