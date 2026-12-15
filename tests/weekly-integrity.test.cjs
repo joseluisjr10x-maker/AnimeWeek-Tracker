@@ -42,7 +42,7 @@ vm.createContext(context);
 vm.runInContext(helperCode + '\n' + anchorCode + '\n' + scheduledCode + '\n' + applyCode, context);
 const run = (code) => vm.runInContext(code, context);
 const days = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
-const capacities = {lunes:1,martes:0,miércoles:1,jueves:0,viernes:0,sábado:0,domingo:0};
+const capacities = {lunes:1,martes:1,miércoles:1,jueves:0,viernes:0,sábado:0,domingo:0};
 
 // A09/A10: queued title must not take the old slot while an airing anchor is recalculated.
 context.data = {
