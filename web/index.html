@@ -2909,7 +2909,7 @@ function addCalendarAnime(key,action='library'){
  if(!a){
   const title=item.title||item.titles?.[0];if(!title){alert('El calendario no proporcionó un título válido.');return}
   const id='anilist-'+(item.anilistId||slug(title));
-  a={id,title,watched:0,status:'planned',airingDay:item.day||'',nextLabel:item.episode?`Episodio ${item.episode}`:'',cover:item.cover||'',coverSource:item.anilistId?'AniList':'',coverSourceId:item.anilistId?String(item.anilistId):'',coverMatchTitle:title,seasonYear:Number(item.seasonYear)||0,format:item.format||'',episodes:Number(item.episodes)||0,colors:['#51427d','#267e92'],source:'AniList',calendarAddedAt:new Date().toISOString()};
+  a={id,title,watched:0,status:item.status==='RELEASING'?'airing':'planned',airingDay:item.day||'',nextLabel:item.episode?`Episodio ${item.episode}`:'',cover:item.cover||'',coverSource:item.anilistId?'AniList':'',coverSourceId:item.anilistId?String(item.anilistId):'',coverMatchTitle:title,seasonYear:Number(item.seasonYear)||0,format:item.format||'',episodes:Number(item.episodes)||0,colors:['#51427d','#267e92'],source:'AniList',calendarAddedAt:new Date().toISOString()};
   data.anime.push(a);
  }else{
   if(item.cover&&!a.cover){a.cover=item.cover;a.coverSource='AniList';}
