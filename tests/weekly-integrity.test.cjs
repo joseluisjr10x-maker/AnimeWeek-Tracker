@@ -71,6 +71,32 @@ assert((proposal.schedule.jueves||[]).some(x=>x.id==='waiting'), 'La lista de es
 assert.strictEqual(proposal.waitlist.length, 0);
 assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal, proposal.protectedAssignments)), []);
 
+// Regresión domingo: una emisión que ya estaba asignada el domingo debe seguir ese día
+// aunque la renovación recalcule su episodio y la lista de espera tenga títulos pendientes.
+context.data = {
+  schedule: {domingo:[{id:'existing',ep:'Episodio 3'}],lunes:[]},
+  doneSlots: {},
+  waitlist: [{id:'waiting',reason:'random'},{id:'airingWait',reason:'airing'}],
+  settings: {}
+};
+context.getAgendaCapacities = () => ({lunes:1,martes:0,miércoles:0,jueves:0,viernes:0,sábado:0,domingo:1});
+proposal = context.makeWeeklyProposal();
+context.prepareAiringAnchor(proposal, 'existing', 'domingo', 4, 3, context.getAgendaCapacities(), days);
+proposal.airingInfo.airingWait = {latestAired:1,nextEpisode:2,targetDay:'domingo'};
+proposal.animeUpdates = {airingWait:{status:'airing',airingDay:'domingo'}};
+context.restoreMissingWeeklyAssignments(proposal, proposal.protectedAssignments);
+context.promoteWaitlistIntoProposal(proposal, context.data.waitlist, context.getAgendaCapacities());
+assert((proposal.schedule.domingo||[]).some(x=>x.id==='existing'), 'La emisión del domingo no debe desaparecer al renovar');
+assert((proposal.schedule.domingo||[]).some(x=>x.id==='existing' && x.ep==='Episodio 4'), 'El episodio de emisión debe conservar el anclaje del domingo');
+assert((proposal.schedule.lunes||[]).some(x=>x.id==='waiting'), 'Un título normal puede usar un día libre');
+assert(!(proposal.schedule.lunes||[]).some(x=>x.id==='airingWait'), 'Una emisión confirmada del domingo nunca debe enviarse al lunes');
+assert(proposal.waitlist.some(x=>x.id==='airingWait'), 'La emisión sin capacidad en su día permanece en espera');
+assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal, proposal.protectedAssignments)), []);
+
+// La validación debe detectar si el anime sigue en la agenda, pero perdió su día original.
+const lostSunday = {schedule:{domingo:[],lunes:[{id:'existing',ep:'Episodio 4'}]},waitlist:[]};
+assert(context.validateWeeklyProposal(lostSunday,[{id:'existing',day:'domingo',slot:{id:'existing',ep:'Episodio 3'}}]).some(x=>x.includes('domingo')));
+
 // A12: recuperar una asignación desaparecida y bloquear una propuesta inconsistente.
 const missing = {schedule:{lunes:[]}, waitlist:[], protectedAssignments:[{id:'existing',day:'lunes',slot:{id:'existing',ep:'Episodio 3'}}]};
 context.restoreMissingWeeklyAssignments(missing, missing.protectedAssignments);
