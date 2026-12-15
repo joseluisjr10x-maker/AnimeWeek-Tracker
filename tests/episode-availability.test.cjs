@@ -47,6 +47,11 @@ assert.equal(availability.episodeNumber('Episodio 17'), 17);
 assert.equal(availability.episodeNumber('ep. 4'), 4);
 assert.equal(availability.nextEpisode({watched:4}, ['Episodio 7']), 8);
 
+const cached = {status:'airing',episodes:24,episodeAvailability:{source:'AniList',status:'RELEASING',totalEpisodes:24,airedEpisodes:8,availableEpisodes:8,known:true}};
+const merged = availability.merge(cached,{status:'RELEASING',episodes:null},now);
+assert.equal(merged.totalEpisodes,null,'Si AniList deja de anunciar el total, la ficha debe mostrarlo por confirmar');
+assert.equal(merged.availableEpisodes,8,'Una respuesta incompleta no debe borrar el último contador emitido confirmado');
+
 const anime = {episodes:24,status:'airing'};
 const applied = availability.apply(anime,{status:'RELEASING',episodes:null,nextAiringEpisode:{episode:6,airingAt:Math.floor(now/1000)+500}},now);
 assert.equal(anime.episodes,0,'No se conserva un total local desactualizado cuando AniList lo desconoce');
