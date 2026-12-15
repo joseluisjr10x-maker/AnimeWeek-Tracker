@@ -1931,6 +1931,82 @@ function weekRangeDates(){
  const sunday=new Date(monday);sunday.setDate(sunday.getDate()+6);sunday.setHours(23,59,59,999);return {start:monday,end:sunday};
 }
 const WEEKLY_MEDIA_QUERY=`query ($id: Int) { Media(id:$id,type:ANIME) { id title { romaji english userPreferred } synonyms status episodes nextAiringEpisode { airingAt episode } airedSchedule: airingSchedule(notYetAired:false,perPage:50) { nodes { airingAt episode } } futureSchedule: airingSchedule(notYetAired:true,perPage:50) { nodes { airingAt episode } } } }`;
+
+function episodeMetadataFromAniList(media,checkedAt=new Date().toISOString(),now=Math.floor(Date.now()/1000)){
+ const total=Number(media?.episodes),totalKnown=Number.isFinite(total)&&total>0;
+ const status=String(media?.status||'').toUpperCase();
+ const airedNodes=media?.airedSchedule?.nodes||media?.airingSchedule?.nodes||[];
+ const airedFromSchedule=airedNodes.reduce((max,node)=>Number(node?.airingAt)>0&&Number(node.airingAt)<=now?Math.max(max,Number(node.episode)||0):max,0);
+ const nextRaw=media?.nextAiringEpisode;
+ const next=nextRaw&&Number(nextRaw.airingAt)>now&&Number(nextRaw.episode)>0?{episode:Number(nextRaw.episode),airingAt:Number(nextRaw.airingAt)}:null;
+ const future=(media?.futureSchedule?.nodes||[]).filter(node=>Number(node?.airingAt)>now&&Number(node?.episode)>0).sort((a,b)=>Number(a.airingAt)-Number(b.airingAt));
+ const nextSchedule=next||(future[0]?{episode:Number(future[0].episode),airingAt:Number(future[0].airingAt)}:null);
+ const airedKnown=['FINISHED','RELEASING','NOT_YET_RELEASED'].includes(status);
+ let aired=status==='FINISHED'&&totalKnown?total:status==='NOT_YET_RELEASED'?0:Math.max(airedFromSchedule,nextSchedule?nextSchedule.episode-1:0);
+ if(totalKnown)aired=Math.min(total,aired);
+ return {totalEpisodes:totalKnown?total:0,totalEpisodesKnown:totalKnown,airedEpisodes:Math.max(0,aired),airedEpisodesKnown:airedKnown,anilistStatus:status,nextEpisodeNumber:nextSchedule?.episode||0,nextAiringAt:nextSchedule?.airingAt||0,checkedAt,source:'AniList'};
+}
+function applyAniListEpisodeMetadata(a,media,checkedAt=new Date().toISOString()){
+ if(!a||!media)return null;
+ const meta=episodeMetadataFromAniList(media,checkedAt);
+ a.episodes=meta.totalEpisodes;
+ a.totalEpisodes=meta.totalEpisodes;
+ a.totalEpisodesKnown=meta.totalEpisodesKnown;
+ a.airedEpisodes=meta.airedEpisodes;
+ a.airedEpisodesKnown=meta.airedEpisodesKnown;
+ a.anilistStatus=meta.anilistStatus;
+ a.nextEpisodeNumber=meta.nextEpisodeNumber;
+ a.episodeMetadataCheckedAt=meta.checkedAt;
+ a.episodeMetadataSource='AniList';
+ if(meta.nextAiringAt>0)a.nextAiringAt=meta.nextAiringAt;else delete a.nextAiringAt;
+ if(meta.anilistStatus==='RELEASING'){
+  a.status='airing';
+  if(meta.nextAiringAt>0)a.airingDay=airingDayFromTimestamp(meta.nextAiringAt);
+  else a.airingDay='';
+  a.nextLabel=meta.nextEpisodeNumber>0?'Episodio '+meta.nextEpisodeNumber:'Horario por confirmar';
+ }else if(meta.anilistStatus==='NOT_YET_RELEASED'){
+  a.airingDay='';a.nextLabel='Aún no estrenado';
+ }
+ return meta;
+}
+function episodeAvailability(a,update=null){
+ const totalRaw=update?.episodes??update?.totalEpisodes??a?.episodes??a?.totalEpisodes;
+ const total=Number(totalRaw),totalKnown=update?.totalEpisodesKnown??a?.totalEpisodesKnown??(Number.isFinite(total)&&total>0);
+ const status=String(update?.anilistStatus??a?.anilistStatus??'').toUpperCase();
+ let airedRaw=update?.airedEpisodes??a?.airedEpisodes;
+ let airedKnown=update?.airedEpisodesKnown??a?.airedEpisodesKnown??false;
+ if(status==='FINISHED'&&totalKnown){airedRaw=total;airedKnown=true;}
+ if(status==='NOT_YET_RELEASED'){airedRaw=0;airedKnown=true;}
+ const aired=Number(airedRaw);
+ return {total:totalKnown&&Number.isFinite(total)?Math.max(0,total):0,totalKnown:!!totalKnown,aired:Number.isFinite(aired)?Math.max(0,aired):0,airedKnown:!!airedKnown,status};
+}
+function canScheduleEpisode(a,episode,update=null){
+ const number=Number(episode),meta=episodeAvailability(a,update);
+ if(!Number.isInteger(number)||number<1)return {ok:false,reason:'invalid-episode',meta};
+ if(meta.totalKnown&&number>meta.total)return {ok:false,reason:'beyond-total',meta};
+ if(!meta.airedKnown)return {ok:false,reason:'availability-unconfirmed',meta};
+ if(number>meta.aired)return {ok:false,reason:'not-aired',meta};
+ return {ok:true,reason:'available',meta};
+}
+async function ensureAniListEpisodeMetadata(a,force=false){
+ if(!a)return {ok:false,reason:'missing-anime'};
+ const checked=Date.parse(a.episodeMetadataCheckedAt||'');
+ if(!force&&a.episodeMetadataSource==='AniList'&&Number.isFinite(checked)&&Date.now()-checked<6*60*60*1000&&typeof a.airedEpisodesKnown==='boolean')return {ok:true,cached:true,meta:episodeAvailability(a)};
+ try{
+  const media=await weeklyFindMedia(a);
+  if(!media)return {ok:false,reason:'not-found'};
+  const meta=applyAniListEpisodeMetadata(a,media);
+  return {ok:meta.airedEpisodesKnown,media,meta};
+ }catch(error){return {ok:false,reason:'unavailable',error:error?.message||String(error)}}
+}
+function episodeAvailabilityLabel(a){
+ const m=episodeAvailability(a);
+ if(m.totalKnown&&m.airedKnown)return 'Emitidos '+m.aired+' · Total '+m.total;
+ if(m.totalKnown)return 'Total '+m.total+' · Emisión por confirmar';
+ if(m.airedKnown)return 'Emitidos '+m.aired+' · Total por confirmar';
+ return 'Episodios por confirmar en AniList';
+}
+
 async function weeklyMediaById(id){
  const r=await fetch(ANILIST_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:WEEKLY_MEDIA_QUERY,variables:{id:Number(id)}})});
  if(!r.ok)throw new Error(`AniList respondió ${r.status}`);const j=await r.json();if(j.errors?.length)throw new Error(j.errors[0].message||'Error GraphQL');return j.data?.Media||null;
@@ -2012,50 +2088,19 @@ function getAiringConflict(results){
 }
 async function detectAiringForAnime(a){
  if(!a)return {detected:false,reason:'missing'};
- const checkedAt=new Date().toISOString();
- // Ejecutamos las tres fuentes en paralelo. Un fallo de una API no invalida las otras.
- const [aniResult,jikanResult,kitsuResult]=await Promise.all([
-  (async()=>{try{const media=await weeklyFindMedia(a);if(!media)return {source:'AniList',kind:'unknown',reason:'not-found'};return {source:'AniList',kind:airingStatusKind('AniList',media.status),status:media.status||'',media}}catch(error){return {source:'AniList',kind:'unknown',reason:'unavailable',error:error?.message||String(error)}}})(),
-  lookupJikanStatus(a),lookupKitsuStatus(a)
- ]);
- const results=[aniResult,jikanResult,kitsuResult];
- a.airingLastCheckedAt=checkedAt;
- a.airingVerification={checkedAt,sources:results.map(r=>({source:r.source,kind:r.kind||'unknown',status:r.status||'',reason:r.reason||'',score:r.score??null})),policy:'no-auto-change-on-conflict'};
- const consensus=getAiringConflict(results);
- if(consensus.conflict){
-  a.airingVerification.conflict=true;
-  // No tocar status, airingDay ni nextLabel si las fuentes fiables se contradicen.
-  return {detected:false,reason:'source-conflict',sources:a.airingVerification.sources,conflict:consensus.confirmed};
- }
- const kind=consensus.kind;
- if(kind==='unknown')return {detected:false,reason:'not-found-or-unverified',sources:a.airingVerification.sources};
- if(kind==='finished'){
-  a.airingVerification.conflict=false;
-  return {detected:false,reason:'finished',mediaStatus:'FINISHED',sources:a.airingVerification.sources};
- }
- if(kind==='upcoming'){
-  a.airingVerification.conflict=false;
-  return {detected:false,reason:'upcoming',mediaStatus:'NOT_YET_RELEASED',sources:a.airingVerification.sources};
- }
- const media=aniResult.media;
- const now=Math.floor(Date.now()/1000);
- const airedNodes=media?.airedSchedule?.nodes||media?.airingSchedule?.nodes||[];
- const futureNodes=media?.futureSchedule?.nodes||[];
- const candidates=[...futureNodes,...airedNodes,...(media?.nextAiringEpisode?[media.nextAiringEpisode]:[])];
- const unique=new Map();
- for(const x of candidates){if(Number(x?.airingAt)>now-300&&Number(x?.episode)>0)unique.set(`${x.episode}|${x.airingAt}`,x)}
- const next=[...unique.values()].sort((x,y)=>Number(x.airingAt)-Number(y.airingAt))[0];
- a.status='airing';a.airingDetectedAt=checkedAt;a.airingSource='AniList+Jikan+Kitsu';a.airingVerification.conflict=false;
- if(next){
-  a.airingDay=airingDayFromTimestamp(next.airingAt);a.nextLabel=`Episodio ${Number(next.episode)}`;a.nextAiringAt=Number(next.airingAt);
-  return {detected:true,day:a.airingDay,episode:Number(next.episode),airingAt:Number(next.airingAt),hasSchedule:true,mediaId:media?.id||null,sources:a.airingVerification.sources};
- }
- // Si AniList no trae fecha/episodio, Jikan puede confirmar el día semanal,
- // pero no inventamos número de episodio ni una fecha exacta.
- const jikanDay=normalizeBroadcastDay(jikanResult.broadcastDay);
- if(jikanDay){a.airingDay=jikanDay;a.nextLabel='Episodio por confirmar';}
- else a.nextLabel='Horario por confirmar';
- return {detected:true,day:jikanDay||null,episode:null,hasSchedule:!!jikanDay,reason:'no-confirmed-episode-schedule',sources:a.airingVerification.sources};
+ const checked=await ensureAniListEpisodeMetadata(a,true);
+ if(!checked.ok)return {detected:false,reason:checked.reason||'unverified',error:checked.error||''};
+ const meta=checked.meta,media=checked.media,now=Math.floor(Date.now()/1000);
+ if(meta.anilistStatus==='FINISHED')return {detected:false,reason:'finished',totalEpisodes:meta.totalEpisodes,airedEpisodes:meta.airedEpisodes,source:'AniList'};
+ if(meta.anilistStatus==='NOT_YET_RELEASED')return {detected:false,reason:'upcoming',totalEpisodes:meta.totalEpisodes,airedEpisodes:0,source:'AniList'};
+ if(meta.anilistStatus!=='RELEASING')return {detected:false,reason:'not-airing',totalEpisodes:meta.totalEpisodes,airedEpisodes:meta.airedEpisodes,source:'AniList'};
+ const next=meta.nextEpisodeNumber>0?{episode:meta.nextEpisodeNumber,airingAt:Number(a.nextAiringAt)||0}:null;
+ const future=(media?.futureSchedule?.nodes||[]).filter(x=>Number(x.airingAt)>now&&Number(x.episode)>0).sort((x,y)=>Number(x.airingAt)-Number(y.airingAt));
+ const scheduled=next?.airingAt>now?next:(future[0]?{episode:Number(future[0].episode),airingAt:Number(future[0].airingAt)}:null);
+ a.status='airing';
+ if(scheduled){a.airingDay=airingDayFromTimestamp(scheduled.airingAt);a.nextLabel='Episodio '+scheduled.episode;a.nextAiringAt=scheduled.airingAt;}
+ else{a.airingDay='';a.nextLabel='Horario por confirmar';}
+ return {detected:true,reason:scheduled?'confirmed':'no-confirmed-schedule',day:a.airingDay||null,episode:scheduled?.episode||null,hasSchedule:!!scheduled,totalEpisodes:meta.totalEpisodes,airedEpisodes:meta.airedEpisodes,source:'AniList'};
 }
 function normalizeBroadcastDay(day){
  const value=normalizeAnimeTitle(String(day||''));if(!value)return '';
