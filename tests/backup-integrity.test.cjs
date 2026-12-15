@@ -56,7 +56,7 @@ const malformed = structuredClone(futureBackup);
 malformed.anime[0].episodeAvailability.availableEpisodes = -1;
 assert.throws(() => validate(malformed), /dato inválido de disponibilidad/, 'Metadatos corruptos no deben importarse');
 
-const invalidSchedule = {anime:[{title:'Anime'}],schedule:{lunes:'incorrecto'}};
+const invalidSchedule = {anime:[{title:'Anime'}],schedule:{lunes:[],martes:'incorrecto'}};
 assert.throws(() => validate(invalidSchedule), /formato incorrecto/, 'Una agenda mal formada se rechaza');
 
 const restoreStart = index.indexOf('async function restoreFallbackStorage(){');
