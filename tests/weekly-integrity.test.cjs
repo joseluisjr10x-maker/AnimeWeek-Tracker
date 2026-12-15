@@ -126,6 +126,7 @@ const overCapacity = {schedule:{lunes:[],martes:[],miércoles:[],jueves:[],viern
 assert(context.validateWeeklyProposal(overCapacity,[],weekendCaps).some(x=>x.includes('domingo supera la capacidad')));
 
 // A12: recuperar una asignación desaparecida y bloquear una propuesta inconsistente.
+context.getAgendaCapacities = () => ({...weekendCaps,lunes:1});
 const missing = {schedule:{lunes:[]}, waitlist:[], protectedAssignments:[{id:'existing',day:'lunes',slot:{id:'existing',ep:'Episodio 3'}}]};
 context.restoreMissingWeeklyAssignments(missing, missing.protectedAssignments);
 assert((missing.schedule.lunes||[]).some(x=>x.id==='existing'));
