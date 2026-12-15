@@ -10,12 +10,13 @@
     "doctor": "cap doctor",
     "test:weekly-integrity": "node tests/weekly-integrity.test.cjs",
     "test:update-center": "node tests/update-center.test.cjs",
-    "test:all": "npm run test:weekly-integrity && npm run test:update-center && npm run test:agenda-priority && npm run test:back-navigation && npm run test:fixed-extras && npm run test:episode-availability && npm run test:backup-integrity",
+    "test:all": "npm run test:weekly-integrity && npm run test:update-center && npm run test:agenda-priority && npm run test:back-navigation && npm run test:fixed-extras && npm run test:episode-availability && npm run test:agenda-episode-guard && npm run test:backup-integrity",
     "test:agenda-priority": "node tests/agenda-priority.test.cjs",
     "test:back-navigation": "node tests/back-navigation.test.cjs",
     "test:fixed-extras": "node tests/fixed-extras.test.cjs",
     "test:episode-availability": "node tests/episode-availability.test.cjs",
-    "test:backup-integrity": "node tests/backup-integrity.test.cjs"
+    "test:backup-integrity": "node tests/backup-integrity.test.cjs",
+    "test:agenda-episode-guard": "node tests/agenda-episode-guard.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
