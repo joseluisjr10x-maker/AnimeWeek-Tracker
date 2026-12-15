@@ -8,7 +8,7 @@ function sliceBetween(start, end) {
   return html.slice(a, b);
 }
 const helperCode = sliceBetween('function aniListConfirmedDay(a){', 'async function previewWeeklyRenewal(manual=false){');
-const anchorCode = sliceBetween('function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capacities,days){', 'function normalizeNonAiringSlots(proposal, sourceIds, days){');
+const continuityCode = sliceBetween('function isEmptyAgendaSlot(slot){', 'function aniListConfirmedDay(a){');
 const scheduledCode = sliceBetween('function isScheduled(id){', 'function queueEntry(id,reason){');
 const applyCode = sliceBetween('function applyWeeklyRenewal(){', '// Reorganización manual de la semana ACTUAL.');
 const library = {
@@ -31,7 +31,7 @@ const context = {
   structuredClone: value => structuredClone(value),
   WEEK_DAYS: ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],
   console,
-  window: {},
+  window: {AgendaPriorityEngine: {calculateAllocationScore: () => ({allocationScore:0,priorityScore:0})}},
   alert: message => { context.lastAlert = message; },
   confirm: () => true,
   closeModal: () => {},
@@ -39,10 +39,30 @@ const context = {
   document: {getElementById: () => null}
 };
 vm.createContext(context);
-vm.runInContext(helperCode + '\n' + anchorCode + '\n' + scheduledCode + '\n' + applyCode, context);
+vm.runInContext(helperCode + '\n' + continuityCode + '\n' + scheduledCode + '\n' + applyCode, context);
 const run = (code) => vm.runInContext(code, context);
 const days = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const capacities = {lunes:1,martes:1,miércoles:1,jueves:0,viernes:0,sábado:0,domingo:0};
+
+// Continuidad: si el episodio 1 ya está asignado al miércoles, los episodios 2 y 3
+// no pueden adelantarse al lunes o martes durante el relleno automático de la semana.
+library.newSeries = {id:'newSeries',title:'Serie nueva',status:'planned',watched:0,episodes:12};
+context.getAgendaCapacities = () => ({lunes:1,martes:1,miércoles:1,jueves:1,viernes:1,sábado:0,domingo:0});
+const continuityProposal = {
+  schedule:{lunes:[],martes:[],miércoles:[{id:'newSeries',ep:'Episodio 1'}],jueves:[],viernes:[],sábado:[],domingo:[]},
+  animeUpdates:{},airingInfo:{},doneEpisodeKeys:{},filledSlots:[],duplicateSlotsRemoved:[],waitlist:[]
+};
+context.fillEveryAvailableSlot(continuityProposal,['newSeries'],[]);
+assert.deepStrictEqual(Array.from(continuityProposal.schedule.lunes),[], 'No debe adelantar el episodio 2 al lunes');
+assert.deepStrictEqual(Array.from(continuityProposal.schedule.martes),[], 'No debe adelantar el episodio 2 al martes');
+assert.strictEqual(continuityProposal.schedule.miércoles[0].ep,'Episodio 1');
+assert.strictEqual(continuityProposal.schedule.jueves[0].ep,'Episodio 2');
+assert.strictEqual(continuityProposal.schedule.viernes[0].ep,'Episodio 3');
+assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(continuityProposal,[])),[], 'La secuencia cronológica válida debe pasar la validación');
+
+// La validación debe detectar explícitamente una secuencia invertida en días distintos.
+const reversedEpisodes = {schedule:{lunes:[{id:'newSeries',ep:'Episodio 3'}],martes:[],miércoles:[{id:'newSeries',ep:'Episodio 1'}]},waitlist:[]};
+assert(context.validateWeeklyProposal(reversedEpisodes,[]).some(x=>x.includes('secuencia de episodios inválida')), 'Debe bloquear episodio 3 antes del episodio 1');
 
 // A09/A10: queued title must not take the old slot while an airing anchor is recalculated.
 context.data = {
