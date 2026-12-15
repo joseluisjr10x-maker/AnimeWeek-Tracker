@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/agenda-management-rebuild
+      - fix/android-back-gesture-navigation
   workflow_dispatch:
 
 permissions:

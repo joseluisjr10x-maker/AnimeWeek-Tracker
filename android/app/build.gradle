@@ -55,6 +55,11 @@ android {
         }
     }
     buildTypes {
+        // Development builds must install beside the stable app, never replace it.
+        debug {
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

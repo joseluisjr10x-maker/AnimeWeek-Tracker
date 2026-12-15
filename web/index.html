@@ -3995,15 +3995,62 @@ addToWaitlistFromLibrary=function(id){awAddToWaitlistBeforeDiscoverStatus(id);co
 </script>
 <script id="v95-18-android-back-navigation">
 (function installHomeRootBackNavigation(){
- if(window.__awBackNavigationV9518Installed)return;window.__awBackNavigationV9518Installed=true;let busy=false;
- const isOpen=id=>!!document.getElementById(id)?.classList.contains('explorer-open');
+ if(window.__awBackNavigationV9518Installed)return;
+ window.__awBackNavigationV9518Installed=true;
+ let busy=false;
  const hasModal=()=>!!document.getElementById('modalRoot')?.innerHTML.trim();
+ const explorerOpen=()=>!!document.getElementById('discoverView')?.classList.contains('explorer-open');
  const activeView=()=>document.querySelector('.menu-pop [data-view].selected')?.dataset.view||'home';
- let app=null;
- function goBackInsideApp(){if(busy)return;busy=true;try{if(typeof window.__awUnifiedBack==='function'){window.__awUnifiedBack(app);return;}if(hasModal()){window.closeModal?.();return;}if(activeView()!=='home'){window.switchView?.('home');return;}app?.exitApp?.();}finally{setTimeout(()=>{busy=false;},220);}}
+
+ function goBackInsideApp(){
+  if(busy)return true;
+  busy=true;
+  try{
+   // Close the top-most surface first; its own history handlers restore parent details.
+   if(hasModal()){
+    window.closeModal?.();
+    return true;
+   }
+   if(explorerOpen()){
+    window.hideAnimeExplorer?.(false);
+    return true;
+   }
+
+   const view=activeView();
+   if(view!=='home'){
+    // Pop the view entry so v85 restores the actual previous section.
+    if(history.state?.animeWeekView)history.back();
+    else window.switchView?.('home');
+    return true;
+   }
+
+   // Only the Home root may finish the native Activity.
+   if(window.AnimeWeekNavigation&&typeof window.AnimeWeekNavigation.exitApp==='function'){
+    window.AnimeWeekNavigation.exitApp();
+    return true;
+   }
+   // Compatibility fallback for a future build that includes Capacitor App.
+   const app=window.Capacitor?.Plugins?.App;
+   if(app&&typeof app.exitApp==='function'){app.exitApp();return true;}
+   // Fail safe: if the native bridge is unavailable, keep the app open.
+   console.warn('AnimeWeek Tracker: native exit bridge is unavailable; staying on Home.');
+   return true;
+  }catch(error){
+   console.warn('No se pudo completar la navegación Atrás.',error);
+   return true;
+  }finally{
+   setTimeout(()=>{busy=false;},260);
+  }
+ }
+
  window.__animeWeekHandleBack=goBackInsideApp;
- try{const cap=window.Capacitor;app=cap?.Plugins?.App||(typeof cap?.registerPlugin==='function'?cap.registerPlugin('App'):null);if(app&&typeof app.addListener==='function'){const registration=app.addListener('backButton',()=>goBackInsideApp());if(registration&&typeof registration.catch==='function')registration.catch(err=>console.warn('No se pudo registrar Atrás de Android.',err));}}catch(err){console.warn('No se pudo inicializar Atrás de Android.',err);}
- document.addEventListener('backbutton',event=>{event?.preventDefault?.();goBackInsideApp();},false);
+ window.__animeWeekHandleBackNavigation=goBackInsideApp;
+
+ // Compatibility for WebViews that emit the legacy backbutton DOM event.
+ document.addEventListener('backbutton',event=>{
+  event?.preventDefault?.();
+  goBackInsideApp();
+ },false);
 })();
 </script>
 
