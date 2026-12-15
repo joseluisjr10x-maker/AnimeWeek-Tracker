@@ -3973,7 +3973,10 @@ function acceptFixedDraftAnime(day,id){
  const items=fixedExtrasDraft.items.filter(x=>x.day===day);
  if(items.some(x=>x.id===id)){refreshFixedExtrasConfig();return;}
  if(items.length>=limit){alert('Ya alcanzaste el límite de extras para este día.');return;}
- fixedExtrasDraft.items.push({day,id,ep:`Episodio ${(Number(a.watched)||0)+1}`});
+ const assigned=Object.values(data.schedule||{}).flat().filter(slot=>slot?.id===id).map(slot=>slot.ep);
+ const episode=window.EpisodeAvailability?.nextEpisode(a,assigned)||Math.max(0,Number(a.watched)||0)+1;
+ if(!canScheduleEpisode(a,episode)){alert('AniList todavía no confirma que el siguiente episodio esté disponible. No se añadió como extra.');return;}
+ fixedExtrasDraft.items.push({day,id,ep:`Episodio ${episode}`});
  // Replace the picker directly; do not close the modal or pop browser history.
  refreshFixedExtrasConfig();
 }
