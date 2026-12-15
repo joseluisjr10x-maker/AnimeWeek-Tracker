@@ -67,6 +67,14 @@ jobs:
         working-directory: android
         run: ./gradlew :app:assembleDebug --no-daemon
 
+      - name: Verify development APK installs separately
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          echo "$BADGING" | grep -q "package: name='com.animeweek.tracker.dev'"
+          echo "$BADGING" | grep -q "versionName='95.30.2-dev'"
+
       - name: Upload debug APK for device testing
         uses: actions/upload-artifact@v4
         with:
