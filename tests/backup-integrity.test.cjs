@@ -122,6 +122,17 @@ async function restore(localData, fallbackData, duringRead = null) {
   );
   assert.equal(concurrent.anime[0].id,'newer','La recuperación no sobrescribe un guardado hecho mientras IndexedDB respondía');
 
+  const memoryOnly = await restore(
+    {updatedAt:100,anime:[{id:'initial',title:'Inicial'}],schedule:{}},
+    {updatedAt:200,anime:[{id:'fallback',title:'Fallback'}],schedule:{}},
+    (storage, context) => {
+      const newer = {updatedAt:300,anime:[{id:'memory',title:'Guardado en memoria'}],schedule:{}};
+      context.data = newer;
+      storage.delete('animeweek');
+    }
+  );
+  assert.equal(memoryOnly.anime[0].id,'memory','Un respaldo antiguo no reemplaza datos recientes en memoria aunque localStorage falle');
+
   assert.match(index, /saveQueue=saveQueue\.catch/, 'Las escrituras IndexedDB se serializan');
   assert.match(index, /data\.updatedAt=Date\.now\(\)/, 'Cada guardado registra una marca temporal');
   assert.match(index, /incomingStamp<currentStamp/, 'La importación advierte cuando el respaldo es anterior');
