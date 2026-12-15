@@ -1,0 +1,18 @@
+const fs=require('node:fs');
+const vm=require('node:vm');
+const assert=require('node:assert/strict');
+const html=fs.readFileSync(require('node:path').join(__dirname,'..','web','index.html'),'utf8');
+assert.match(html,/premium-rating-card[\\s\\S]*?Califica este anime/,'La ficha debe incluir el panel de calificación personal');
+assert.match(html,/animePersonalRating[\\s\\S]*?Sin calificar/,'Debe permitir quitar una calificación existente');
+assert.match(html,/Tu calificación personal se guarda en tu biblioteca/,'Debe distinguir la calificación personal de AniList');
+const start=html.indexOf('function setAnimePersonalScore(id,value){');
+const end=html.indexOf('function quickSetLibraryStatus',start);
+assert.ok(start>=0&&end>start,'Debe existir el guardado de calificación');
+const library={one:{id:'one',personalScore:null}};let saved=0,opened='';
+const context={anime:id=>library[id],save:()=>saved++,openLibraryDetail:id=>opened=id,Number,Math};
+vm.createContext(context);vm.runInContext(html.slice(start,end),context);
+context.setAnimePersonalScore('one','9');assert.equal(library.one.personalScore,9);assert.equal(saved,1);assert.equal(opened,'one');
+context.setAnimePersonalScore('one','0');assert.equal(library.one.personalScore,null,'Cero debe limpiar la calificación');
+context.setAnimePersonalScore('one','11');assert.equal(library.one.personalScore,null,'No debe aceptar valores superiores a 10');
+context.setAnimePersonalScore('one','-1');assert.equal(library.one.personalScore,null,'No debe aceptar valores negativos');
+console.log('OK: calificación personal de anime, persistencia y validación 0-10.');
