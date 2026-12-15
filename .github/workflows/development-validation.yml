@@ -41,6 +41,15 @@ jobs:
       - name: Test episode availability
         run: npm run test:episode-availability
 
+      - name: Test Android back navigation
+        run: npm run test:back-navigation
+
+      - name: Test fixed extras and home schedule
+        run: npm run test:fixed-extras
+
+      - name: Test personal anime ratings
+        run: npm run test:anime-rating
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
