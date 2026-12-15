@@ -42,7 +42,7 @@ const context = {
 };
 vm.createContext(context);
 context.slotEpisodeNumber = slot => Number(String(slot?.ep||'').match(/[0-9]+/)?.[0]||0);
-vm.runInContext(metadataCode + '\n' + helperCode + '\n' + anchorCode + '\n' + scheduledCode + '\n' + applyCode, context);
+vm.runInContext(metadataCode + '\n' + helperCode + '\n' + continuityCode + '\n' + anchorCode + '\n' + scheduledCode + '\n' + applyCode, context);
 const run = (code) => vm.runInContext(code, context);
 const days = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const capacities = {lunes:1,martes:0,miércoles:1,jueves:0,viernes:0,sábado:0,domingo:0};
