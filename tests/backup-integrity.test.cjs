@@ -64,7 +64,7 @@ const restoreEnd = index.indexOf('\nfunction anime(id)', restoreStart);
 assert.ok(restoreStart >= 0 && restoreEnd > restoreStart, 'fallback restore function exists');
 const restoreCode = index.slice(restoreStart, restoreEnd);
 
-async function restore(localData, fallbackData) {
+async function restore(localData, fallbackData, duringRead = null) {
   const storage = new Map();
   if (localData) storage.set('animeweek', JSON.stringify(localData));
   const context = {
@@ -72,7 +72,11 @@ async function restore(localData, fallbackData) {
       getItem: key => storage.get(key) || null,
       setItem: (key, value) => storage.set(key, value)
     },
-    idbRequest: async (_mode, _value, key) => key === 'animeweek' ? fallbackData : null,
+    idbRequest: async (_mode, _value, key) => {
+      if (key !== 'animeweek') return null;
+      if (duringRead) duringRead(storage, context);
+      return fallbackData;
+    },
     STORAGE_KEY:'animeweek',
     PROFILE_KEY:'profile',
     data: localData ? structuredClone(localData) : {anime:[],schedule:{}},
@@ -106,6 +110,17 @@ async function restore(localData, fallbackData) {
 
   const recovered = await restore(null,{anime:[{id:'recovered',title:'Recuperado'}],schedule:{}});
   assert.equal(recovered.anime[0].id,'recovered','IndexedDB recupera datos si localStorage no es válido');
+
+  const concurrent = await restore(
+    {updatedAt:100,anime:[{id:'initial',title:'Inicial'}],schedule:{}},
+    {updatedAt:200,anime:[{id:'fallback',title:'Fallback'}],schedule:{}},
+    (storage, context) => {
+      const newer = {updatedAt:300,anime:[{id:'newer',title:'Guardado durante la lectura'}],schedule:{}};
+      context.data = newer;
+      storage.set('animeweek', JSON.stringify(newer));
+    }
+  );
+  assert.equal(concurrent.anime[0].id,'newer','La recuperación no sobrescribe un guardado hecho mientras IndexedDB respondía');
 
   assert.match(index, /saveQueue=saveQueue\.catch/, 'Las escrituras IndexedDB se serializan');
   assert.match(index, /data\.updatedAt=Date\.now\(\)/, 'Cada guardado registra una marca temporal');
