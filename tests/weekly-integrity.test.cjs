@@ -64,6 +64,8 @@ assert.strictEqual(continuityProposal.schedule.viernes[0].ep,'Episodio 3');
 assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(continuityProposal,[])),[]);
 const reversedEpisodes = {schedule:{lunes:[{id:'newSeries',ep:'Episodio 3'}],martes:[],miércoles:[{id:'newSeries',ep:'Episodio 1'}]},waitlist:[]};
 assert(context.validateWeeklyProposal(reversedEpisodes,[]).some(x=>x.includes('secuencia de episodios inválida')));
+const reversedAiringEpisodes = {schedule:{lunes:[{id:'existing',ep:'Episodio 3'}],martes:[{id:'existing',ep:'Episodio 2'}]},waitlist:[]};
+assert(context.validateWeeklyProposal(reversedAiringEpisodes,[]).some(x=>x.includes('secuencia de episodios inválida')),'La emisión también debe respetar el orden cronológico de capítulos');
 
 // Regresión domingo: conservar solo el episodio que ya se emitió; nunca adelantar el siguiente estreno.
 context.data = {schedule:{lunes:[],martes:[],miércoles:[],jueves:[],viernes:[],sábado:[],domingo:[{id:'existing',ep:'Episodio 3'}]},doneSlots:{},waitlist:[{id:'waiting',reason:'random'},{id:'airingWait',reason:'airing'}],settings:{}};
