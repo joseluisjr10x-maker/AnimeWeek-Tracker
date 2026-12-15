@@ -1685,22 +1685,27 @@ function renderPremiumHome(){
  const recent=data.anime.slice().sort((a,b)=>(Number(b.addedAt)||Number(b.createdAt)||0)-(Number(a.addedAt)||Number(a.createdAt)||0)).slice(0,8);
  document.getElementById('premiumRecentlyAdded').innerHTML=recent.map(a=>`<article class="premium-recent-card" onclick="openLibraryDetail('${esc(a.id)}')"><div class="premium-recent-poster">${a.cover?`<img src="${esc(a.cover)}" alt="Portada de ${esc(a.title)}" loading="lazy" onerror="this.style.display='none'">`:''}</div><strong>${esc(a.title)}</strong></article>`).join('')||'<div class="premium-home-empty">Todavía no has añadido animes a tu biblioteca.</div>';
 }
+function getTodayPlanItems(day=getTodayName()){
+ const main=(data.schedule?.[day]||[]).map((slot,index)=>({...slot,index,kind:'main'}));
+ // Leer extras fijos desde la configuración guardada para mantener Inicio sincronizado con Agenda.
+ const extras=(fixed||[]).map((slot,index)=>({...slot,index,day:String(slot.day||'').toLowerCase()}))
+  .filter(slot=>slot.day===day&&anime(slot.id))
+  .map(slot=>({...slot,kind:'fixed',label:'Extra fijo'}));
+ return [...main,...extras];
+}
 function renderHome(){
  const day=getTodayName();
  document.getElementById('todayChip').textContent=day.charAt(0).toUpperCase()+day.slice(1);
- const todays=(data.schedule[day]||[]).map((slot,index)=>({...slot,index,kind:'main'}));
- if(day==='lunes'||day==='miércoles')todays.push({id:'ippo',ep:fixed[0].day==='Lunes'?'Episodio '+(anime('ippo')?.watched+1):'Episodio '+(anime('ippo')?.watched+1),kind:'fixed',index:day==='lunes'?0:2,label:'Extra fijo'});
- if(day==='martes'||day==='jueves')todays.push({id:'black-clover-old',ep:'Episodio '+((anime('black-clover-old')?.watched||0)+1),kind:'fixed',index:day==='martes'?1:3,label:'Extra fijo'});
- if(day==='domingo')optional.forEach((id,i)=>{if(anime(id))todays.push({id,ep:'Episodio '+((anime(id)?.watched||0)+1),kind:'optional',index:i,label:'Extra opcional'});});
+ const todays=getTodayPlanItems(day);
  const target=document.getElementById('todayCarousel');
  target.innerHTML=todays.map((slot,i)=>{
    const a=anime(slot.id);if(!a)return '';
-   const trackKey=slot.kind==='main'?`main-${day}-${slot.index}`:slot.kind==='optional'?`optional-${a.id}`:`fixed-${slot.index}`;
+   const trackKey=slot.kind==='main'?`main-${day}-${slot.index}`:`fixed-${day}-${a.id}`;
    const isDone=!!data.doneSlots[trackKey];
-   const action=slot.kind==='main'?`toggleSlot('${day}',${slot.index},'main')`:slot.kind==='optional'?`toggleOptional('${a.id}')`:`toggleFixed(${slot.index})`;
+   const action=slot.kind==='main'?`toggleSlot('${day}',${slot.index},'main')`:`toggleFixed(${slot.index})`;
    return `<article class="today-card">${poster(a)}<div class="today-card-body"><h3>${esc(a.title)}</h3><p>${esc(slot.ep||('Episodio '+(a.watched+1)))} ${slot.label?'· '+esc(slot.label):''}</p><div class="card-buttons"><button class="primary" onclick="${action}">${isDone?'↶ Desmarcar':'✓ Marcar visto'}</button><button onclick="editAnime('${a.id}')">Editar</button></div>${isDone?'<div class="progress-feedback">Progreso actualizado ✓</div>':''}</div></article>`;
  }).join('')||'<div class="today-empty">🌙 No tienes episodios en tu agenda para hoy. Puedes revisar tu agenda completa o descansar un poco.</div>';
- const continueList=data.anime.filter(a=>['watching','airing'].includes(a.status)).sort((a,b)=>(Number(b.lastProgressAt)||0)-(Number(a.lastProgressAt)||0)||(Number(b.watched)||0)-(Number(a.watched)||0)).slice(0,12);
+continueList=data.anime.filter(a=>['watching','airing'].includes(a.status)).sort((a,b)=>(Number(b.lastProgressAt)||0)-(Number(a.lastProgressAt)||0)||(Number(b.watched)||0)-(Number(a.watched)||0)).slice(0,12);
  document.getElementById('continueCarousel').innerHTML=continueList.map(a=>{const watched=Math.max(0,Number(a.watched)||0),total=Number(a.episodes)||Number(a.totalEpisodes)||0,pct=total>0?Math.min(100,Math.round(watched/total*100)):0;return `<article class="continue-v26-card"><div>${a.cover?`<img class="continue-v26-cover" src="${esc(a.cover)}" alt="Portada de ${esc(a.title)}" loading="lazy" onerror="this.style.display='none'">`:`<div class="continue-v26-cover" aria-hidden="true"></div>`}</div><div class="continue-v26-copy"><h3>${esc(a.title)}</h3><div class="continue-v26-meta">${watched} episodios vistos · ${esc(labelStatus(a.status))}</div>${total>0?`<div class="continue-v26-progress" aria-label="${pct}% completado"><span style="width:${pct}%"></span></div><div class="continue-v26-meta">${pct}% · ${Math.max(0,total-watched)} por ver</div>`:'<div class="continue-v26-meta">Siguiente: episodio '+(watched+1)+'</div>'}<div class="continue-v26-actions"><button class="primary" onclick="increment('${esc(a.id)}')">＋ Episodio visto</button><button onclick="openLibraryDetail('${esc(a.id)}')">Ver ficha</button></div></div></article>`}).join('')||'<div class="continue-v26-empty">No tienes animes en progreso. Cambia un anime a «Viendo» o «En emisión» desde tu biblioteca para que aparezca aquí.</div>';
  renderPremiumHome();
 }
