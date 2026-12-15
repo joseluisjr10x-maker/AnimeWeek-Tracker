@@ -2289,9 +2289,9 @@ function fillEveryAvailableSlot(proposal, sourceIds, behindIds=[]){
    // Solo episodios emitidos. El siguiente estreno se muestra como referencia, nunca como slot.
    for(let ep=watched+1;ep<=last;ep++)if(!used.has(ep))tokens.push({id,a,ep,isAiring:true,order,reason:'Episodio confirmado como emitido por AniList'});
   }else{
-   // Un título cuya fecha de emisión no pudo confirmarse no se usa como si fuera de catálogo.
-   if(effectiveStatus==='airing')continue;
    const availability=episodeAvailability(a,proposal.animeUpdates?.[id]);
+   // Un anime finalizado en AniList se puede completar aunque su estado local siga en "emisión".
+   if(effectiveStatus==='airing'&&availability.status!=='FINISHED'&&availability.status!=='NOT_YET_RELEASED')continue;
    if(!availability.totalKnown||!availability.airedKnown||availability.status==='NOT_YET_RELEASED')continue;
    const available=availability.aired;if(available<=0)continue;
    for(let ep=watched+1;ep<=available;ep++)if(!used.has(ep))tokens.push({id,a,ep,isAiring:false,order,reason:'Episodio disponible según AniList'});
