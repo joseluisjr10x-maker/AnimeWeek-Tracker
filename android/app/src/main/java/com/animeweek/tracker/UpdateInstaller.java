@@ -42,6 +42,7 @@ public final class UpdateInstaller {
     private static final String KEY_FILE_NAME = "file_name";
     private static final String KEY_SHA256 = "expected_sha256";
     private static final String KEY_VERSION = "target_version";
+    private static final String KEY_VERSION_CODE = "target_version_code";
     private static final String KEY_PENDING_INSTALL = "pending_install_path";
     private static final Pattern SHA256_PATTERN = Pattern.compile("^[a-fA-F0-9]{64}$");
 
@@ -190,11 +191,11 @@ public final class UpdateInstaller {
     }
 
     @JavascriptInterface
-    public void downloadAndInstall(String apkUrl, String expectedSha256, String version) {
-        mainHandler.post(() -> beginDownload(apkUrl, expectedSha256, version));
+    public void downloadAndInstall(String apkUrl, String expectedSha256, String version, long versionCode) {
+        mainHandler.post(() -> beginDownload(apkUrl, expectedSha256, version, versionCode));
     }
 
-    private void beginDownload(String apkUrl, String expectedSha256, String version) {
+    private void beginDownload(String apkUrl, String expectedSha256, String version, long versionCode) {
         try {
             if (downloadManager == null) throw new IllegalStateException("El administrador de descargas de Android no está disponible.");
             URI uri = URI.create(apkUrl == null ? "" : apkUrl);
@@ -207,6 +208,7 @@ public final class UpdateInstaller {
             if (!SHA256_PATTERN.matcher(expectedSha256 == null ? "" : expectedSha256).matches()) {
                 throw new SecurityException("GitHub no proporcionó un hash SHA-256 válido. Se canceló la descarga.");
             }
+            if (versionCode <= 0) throw new SecurityException("El manifiesto no contiene un versionCode válido.");
 
             String safeVersion = (version == null ? "update" : version).replaceAll("[^0-9A-Za-z._-]", "_");
             String fileName = "AnimeWeek-Tracker-" + safeVersion + ".apk";
@@ -232,6 +234,7 @@ public final class UpdateInstaller {
                     .putString(KEY_FILE_NAME, fileName)
                     .putString(KEY_SHA256, expectedSha256.toLowerCase(Locale.ROOT))
                     .putString(KEY_VERSION, safeVersion)
+                    .putLong(KEY_VERSION_CODE, versionCode)
                     .remove(KEY_PENDING_INSTALL)
                     .apply();
             notifyWeb("downloading", "Descarga iniciada. Android mostrará el progreso en sus notificaciones.");
@@ -261,9 +264,11 @@ public final class UpdateInstaller {
         try {
             if (apk == null || !apk.isFile() || apk.length() <= 0) throw new IllegalStateException("El APK descargado no existe o está vacío.");
             String expectedHash = prefs.getString(KEY_SHA256, "");
+            String expectedVersion = prefs.getString(KEY_VERSION, "");
+            long expectedVersionCode = prefs.getLong(KEY_VERSION_CODE, 0L);
             String actualHash = sha256(apk);
             if (!actualHash.equalsIgnoreCase(expectedHash)) throw new SecurityException("La verificación SHA-256 falló. El APK se eliminó por seguridad.");
-            verifyPackageAndSignature(apk);
+            verifyPackageAndSignature(apk, expectedVersion, expectedVersionCode);
             notifyWeb("verified", "Descarga verificada. Preparando el instalador de Android…");
             tryInstall(apk);
         } catch (Exception error) {
@@ -273,7 +278,7 @@ public final class UpdateInstaller {
         }
     }
 
-    private void verifyPackageAndSignature(File apk) throws Exception {
+    private void verifyPackageAndSignature(File apk, String expectedVersion, long expectedVersionCode) throws Exception {
         PackageManager pm = activity.getPackageManager();
         int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
                 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
@@ -284,6 +289,12 @@ public final class UpdateInstaller {
         }
         long candidateCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? candidate.getLongVersionCode() : candidate.versionCode;
         long installedCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? installed.getLongVersionCode() : installed.versionCode;
+        if (expectedVersion != null && !expectedVersion.isEmpty() && !expectedVersion.equals(candidate.versionName)) {
+            throw new SecurityException("El versionName del APK no coincide con el manifiesto de GitHub.");
+        }
+        if (expectedVersionCode > 0 && candidateCode != expectedVersionCode) {
+            throw new SecurityException("El versionCode del APK no coincide con el manifiesto de GitHub.");
+        }
         if (candidateCode <= installedCode) throw new SecurityException("La versión descargada no es más nueva que la instalada.");
 
         android.content.pm.Signature[] candidateSignatures;
@@ -373,7 +384,7 @@ public final class UpdateInstaller {
     }
 
     private void clearDownloadState() {
-        prefs.edit().remove(KEY_DOWNLOAD_ID).remove(KEY_FILE_NAME).remove(KEY_SHA256).remove(KEY_VERSION).apply();
+        prefs.edit().remove(KEY_DOWNLOAD_ID).remove(KEY_FILE_NAME).remove(KEY_SHA256).remove(KEY_VERSION).remove(KEY_VERSION_CODE).apply();
     }
 
     private String safeMessage(Exception error) {
