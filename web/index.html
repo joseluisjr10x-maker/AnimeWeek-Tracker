@@ -2146,12 +2146,12 @@ async function recheckAnimeAiring(id){
  }
  if(button){button.disabled=false;button.textContent='↻ Verificar emisión en AniList'}
 }
-function isSpecialExtra(id){return ['ippo','black-clover-old','lonely-snow','girlfriend-friend','mouse-cursor'].includes(id)}
+function isSpecialExtra(id){return ['ippo','lonely-snow','girlfriend-friend','mouse-cursor'].includes(id)}
 // Reglas explícitas de elementos que nunca debe mover la renovación.
 function isWeeklyFixedAnime(a){
  if(!a)return false;
  if(a.weeklyFixed===true)return true;
- return ['ippo','black-clover-old','lonely-snow','girlfriend-friend','mouse-cursor','dbs-beerus','yozakura'].includes(String(a.id));
+ return ['ippo','lonely-snow','girlfriend-friend','mouse-cursor','dbs-beerus','yozakura'].includes(String(a.id));
 }
 function airingDayFromTimestamp(seconds){return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][new Date(Number(seconds)*1000).getDay()]}
 function moveAiringSlotsInProposal(proposal,id,targetDay){
