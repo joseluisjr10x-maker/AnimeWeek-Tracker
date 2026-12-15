@@ -23,6 +23,7 @@ assert.match(index, /<script src="update-center\.js"><\/script>/, 'web app loads
 assert.match(index, /<script src="episode-availability\.js"><\/script>/, 'web app loads the AniList episode availability guard');
 assert.match(index, /episodeAvailabilityMarkup\(a\)/, 'anime details display total, aired and available episodes');
 assert.match(index, /canScheduleEpisode\(a,episode/, 'agenda scheduling validates episode availability');
+assert.match(index, /refreshAnimeEpisodeAvailability\(id,true\)/, 'anime details refresh AniList counts automatically when stale');
 assert.match(index, /id="optionalGrid"/, 'Sunday optional extras remain available in the weekly agenda');
 assert.match(index, /function toggleOptional/, 'optional Sunday extras retain their completion control');
 assert.match(index, /const fixed=\[\{day:'lunes',id:'ippo'.*?day:'miércoles',id:'ippo'/, 'Hajime no Ippo remains the default fixed anime on Monday and Wednesday');
