@@ -1223,9 +1223,16 @@ async function restoreFallbackStorage(){
   const fallback=await idbRequest('readonly',undefined,STORAGE_KEY);
   const fallbackData=typeof fallback==='string'?JSON.parse(fallback):fallback;
   const fallbackValid=!!(fallbackData&&Array.isArray(fallbackData.anime)&&fallbackData.schedule&&typeof fallbackData.schedule==='object');
-  const localStamp=Number(localData?.updatedAt)||0,fallbackStamp=Number(fallbackData?.updatedAt)||0;
+  // Releer localStorage después del await: el usuario pudo guardar cambios mientras IndexedDB respondía.
+  let latestLocalData=localData,latestLocalValid=localValid;
+  try{
+   const latestRaw=localStorage.getItem(STORAGE_KEY);
+   if(latestRaw){const latestParsed=JSON.parse(latestRaw);latestLocalValid=!!(latestParsed&&Array.isArray(latestParsed.anime)&&latestParsed.schedule&&typeof latestParsed.schedule==='object');latestLocalData=latestLocalValid?latestParsed:null;}
+   else{latestLocalData=null;latestLocalValid=false;}
+  }catch(_){latestLocalData=null;latestLocalValid=false;}
+  const localStamp=Number(latestLocalData?.updatedAt)||0,fallbackStamp=Number(fallbackData?.updatedAt)||0;
   // Recuperar IndexedDB solo si es la copia válida más reciente; nunca revivir una copia antigua.
-  if(fallbackValid&&(!localValid||fallbackStamp>localStamp)){
+  if(fallbackValid&&(!latestLocalValid||fallbackStamp>localStamp)){
    data=fallbackData;
    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(_){}
    showSaveStatus(localValid?'Se recuperó la versión local más reciente desde IndexedDB.':'Se recuperaron tus datos desde la copia local alternativa. Exporta un respaldo JSON para mayor seguridad.');
