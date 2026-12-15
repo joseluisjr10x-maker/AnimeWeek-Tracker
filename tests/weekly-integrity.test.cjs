@@ -47,6 +47,7 @@ vm.runInContext(metadataCode + '\n' + helperCode + '\n' + continuityCode + '\n' 
 const run = (code) => vm.runInContext(code, context);
 const days = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const capacities = {lunes:1,martes:0,miércoles:1,jueves:0,viernes:0,sábado:0,domingo:0};
+let proposal;
 
 // Continuidad: no adelantar episodios antes del primer día asignado.
 library.newSeries = {id:'newSeries',title:'Serie nueva',status:'planned',watched:0,episodes:12,totalEpisodes:12,totalEpisodesKnown:true,airedEpisodes:12,airedEpisodesKnown:true,episodeMetadataSource:'AniList',anilistStatus:'FINISHED'};
@@ -93,7 +94,7 @@ context.data = {
   schedule: {lunes:[{id:'existing',ep:'Episodio 3'}], martes:[{id:'existing',ep:'Episodio 4'}], miércoles:[{id:'blocker',ep:'Episodio 2'}]},
   doneSlots: {}, waitlist: [{id:'waiting',reason:'random'}], settings: {}
 };
-let proposal = context.makeWeeklyProposal();
+proposal = context.makeWeeklyProposal();
 assert.strictEqual(proposal.promoted.length, 0, 'La promoción debe diferirse durante la preparación');
 context.prepareAiringAnchor(proposal, 'existing', 'miércoles', 4, 3, capacities, days);
 context.restoreMissingWeeklyAssignments(proposal, proposal.protectedAssignments);
