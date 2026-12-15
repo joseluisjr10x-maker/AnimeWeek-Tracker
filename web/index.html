@@ -2307,6 +2307,7 @@ function normalizeNonAiringSlots(proposal,sourceIds,days){
   const watched=Math.max(0,Number(a.watched)||0);
   const availability=episodeAvailabilityFor(a,proposal);
   const available=availability.availableEpisodes;
+  if(available==null)continue; // Si AniList no respondió, no renumerar ni alterar asignaciones previas.
   const locations=[];
   for(const day of days)(proposal.schedule[day]||[]).forEach((slot,index)=>{if(slot?.id===id)locations.push({day,index,slot})});
   if(effectiveStatus==='completed'&&available!=null&&watched>=available){
@@ -2730,7 +2731,7 @@ async function previewWeeklyReorganization(){
    }
    try{
     const safeMedia=media||{};
-    const episodeInfo=media?window.EpisodeAvailability.fromAniList(safeMedia):window.EpisodeAvailability.fromAniList({status:calendarNext?.status,episodes:calendarNext?.episodes,nextAiringEpisode:calendarNext?{episode:calendarNext.episode,airingAt:calendarNext.airingAt}:null});
+    const episodeInfo=media?window.EpisodeAvailability.fromAniList(safeMedia):(calendarNext?window.EpisodeAvailability.fromAniList({status:calendarNext.status,episodes:calendarNext.episodes,nextAiringEpisode:{episode:calendarNext.episode,airingAt:calendarNext.airingAt}}):null);
     proposal.animeUpdates[id]={...(proposal.animeUpdates[id]||{}),...(episodeInfo?{episodeAvailability:episodeInfo,episodes:episodeInfo.totalEpisodes||0}:{}),status:a.status==='airing'?'airing':a.status,airingDay:a.airingDay||'',nextLabel:a.nextLabel||`Episodio ${Math.max(0,Number(a.watched)||0)+1}`,nextAiringAt:a.nextAiringAt||0};
     if(safeMedia.status==='FINISHED'&&!calendarNext){proposal.finished.push({id,title:a.title});continue;}
     const now=Math.floor(Date.now()/1000);
@@ -2848,8 +2849,8 @@ function addDiscoveredAnime(id,status){
  if(!item){const menu=document.getElementById('discoverAddMenu-'+id);if(menu)menu.classList.add('hidden');return}
  const title=discoverTitle(item),cover=discoverCover(item);
  const existing=data.anime.find(a=>discoverMatchesLibraryEntry(a,item));
- if(existing){existing.status=status;if(cover&&!existing.cover)existing.cover=cover;existing.coverSource='AniList';existing.coverSourceId=String(item.id);existing.seasonYear=discoverYear(item)||existing.seasonYear||0;existing.format=item.format||existing.format||'';existing.episodes=Number(item.episodes)||existing.episodes||0;existing.coverMatchTitle=title;const availability=window.EpisodeAvailability.fromAniList(item);if(availability){existing.episodeAvailability=availability;existing.episodes=availability.totalEpisodes||0;}window.__lastDiscoveredAnimeId=existing.id;discoverLoaded=false;save();return}
- const createdId=slug(title)+'-'+String(item.id),availability=window.EpisodeAvailability.fromAniList(item);data.anime.push({id:createdId,title,watched:status==='completed'?Number(item.episodes)||0:0,status,airingDay:'',nextLabel:'',cover,coverSource:'AniList',coverSourceId:String(item.id),coverMatchTitle:title,seasonYear:discoverYear(item),format:item.format||'',episodes:availability?.totalEpisodes||0,episodeAvailability:availability||undefined,colors:['#51427d','#267e92'],source:'AniList'});
+ if(existing){existing.status=status;if(cover&&!existing.cover)existing.cover=cover;existing.coverSource='AniList';existing.coverSourceId=String(item.id);existing.seasonYear=discoverYear(item)||existing.seasonYear||0;existing.format=item.format||existing.format||'';existing.episodes=Number(item.episodes)||existing.episodes||0;existing.coverMatchTitle=title;const availability=window.EpisodeAvailability.fromAniList(item);if(availability&&(availability.totalEpisodes!=null||availability.known)){existing.episodeAvailability=availability;existing.episodes=availability.totalEpisodes||0;}window.__lastDiscoveredAnimeId=existing.id;discoverLoaded=false;save();return}
+ const createdId=slug(title)+'-'+String(item.id),rawAvailability=window.EpisodeAvailability.fromAniList(item),availability=rawAvailability&&(rawAvailability.totalEpisodes!=null||rawAvailability.known)?rawAvailability:null;data.anime.push({id:createdId,title,watched:status==='completed'?Number(item.episodes)||0:0,status,airingDay:'',nextLabel:'',cover,coverSource:'AniList',coverSourceId:String(item.id),coverMatchTitle:title,seasonYear:discoverYear(item),format:item.format||'',episodes:availability?.totalEpisodes||0,episodeAvailability:availability||undefined,colors:['#51427d','#267e92'],source:'AniList'});
  window.__lastDiscoveredAnimeId=createdId;discoverLoaded=false;save();
  document.querySelectorAll('.discover-add-menu').forEach(menu=>menu.classList.add('hidden'));
  const statusEl=document.getElementById('discoverStatus');if(statusEl)statusEl.textContent='Añadido a tu biblioteca: '+title+' · '+labelStatus(status)+'.';
@@ -3432,14 +3433,17 @@ function saveSlot(day,index,kind,chosenId){
   const chosen=anime(id);
   if(!chosen||fixedAnimeIsAiring(chosen)){alert('No se puede mover un anime que está en emisión.');return;}
   let existingAssignment=null;
+  const currentAssignment=data.schedule[day]?.[index]?.id===id?data.schedule[day][index]:null;
   for(const otherDay of Object.keys(data.schedule||{})){
    (data.schedule[otherDay]||[]).forEach((slot,slotIndex)=>{
     if(slot?.id===id&&!(otherDay===day&&slotIndex===index)&&!existingAssignment)existingAssignment={day:otherDay,index:slotIndex,slot};
    });
   }
-  const requestedEpisode=window.EpisodeAvailability?.episodeNumber(ep)||window.EpisodeAvailability?.episodeNumber(existingAssignment?.slot?.ep)||Math.max(0,Number(chosen.watched)||0)+1;
+  const priorAssignment=existingAssignment?.slot||currentAssignment;
+  const priorEpisode=window.EpisodeAvailability?.episodeNumber(priorAssignment?.ep);
+  const requestedEpisode=window.EpisodeAvailability?.episodeNumber(ep)||priorEpisode||Math.max(0,Number(chosen.watched)||0)+1;
   const availability=episodeAvailabilityFor(chosen);
-  if(!canScheduleEpisode(chosen,requestedEpisode)&&!(existingAssignment&&!availability.known)){
+  if(!canScheduleEpisode(chosen,requestedEpisode)&&!(priorEpisode&&!availability.known)){
    alert(availability.availableEpisodes===0?'AniList todavía no confirma episodios emitidos para este anime.':'No se puede programar ese episodio porque AniList no confirma que ya esté disponible.');
    return;
   }
