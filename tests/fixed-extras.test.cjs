@@ -18,7 +18,7 @@ async function main() {
   const data={anime:Object.values(library),waitlist:[{id:'queued'}],schedule:{lunes:[{id:'scheduled',ep:'Episodio 5'},{id:'airing',ep:'Episodio 2'}],martes:[{id:'old',ep:'Episodio 1'}],miércoles:[],jueves:[],viernes:[],sábado:[],domingo:[]},doneSlots:{}};
   const stored=new Map(),dom=new Map();
   const context={
-    FIXED_DAYS:days,fixed:[{day:'lunes',id:'scheduled',ep:'Episodio 5'}],fixedLimits:Object.fromEntries(days.map(d=>[d,1])),fixedExtrasDraft:null,
+    FIXED_DAYS:days,optional:[],fixed:[{day:'lunes',id:'scheduled',ep:'Episodio 5'}],fixedLimits:Object.fromEntries(days.map(d=>[d,1])),fixedExtrasDraft:null,
     data,anime:id=>library[id]||null,aniListConfirmedDay:a=>a?.id==='airing'?'lunes':'',
     isScheduled:id=>Object.values(data.schedule).some(list=>list.some(slot=>slot?.id===id)),
     esc:v=>String(v??''),modal:()=>{},closeModal:()=>{},render:()=>{},save:()=>{},
