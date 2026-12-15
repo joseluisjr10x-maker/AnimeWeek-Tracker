@@ -41,10 +41,15 @@
   }
 
   function validateManifest(data) {
-    return !!data && data.appId === APP_ID && /^\d+\.\d+\.\d+$/.test(String(data.version || '')) &&
-      (!data.android || !data.android.apkUrl || /^https:\/\/github\.com\//.test(data.android.apkUrl));
+    if (!data || data.appId !== APP_ID || !/^\d+\.\d+\.\d+$/.test(String(data.version || ''))) return false;
+    var android = data.android || {};
+    if (android.enabled === true) {
+      return typeof android.apkUrl === 'string' && /^https:\/\/github\.com\//.test(android.apkUrl) &&
+        /^[a-fA-F0-9]{64}$/.test(String(android.sha256 || '')) &&
+        Number.isInteger(Number(android.versionCode)) && Number(android.versionCode) > 0;
+    }
+    return !android.apkUrl || /^https:\/\/github\.com\//.test(String(android.apkUrl));
   }
-
   function fetchManifest() {
     if (checking) return checking;
     checking = fetch(MANIFEST_URL + '?v=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
@@ -160,7 +165,8 @@
     var target = overlay.querySelector('#awUpdateResult');
     var android = data.android || {};
     var apkReady = android.enabled === true && typeof android.apkUrl === 'string' &&
-      /^https:\/\/github\.com\//.test(android.apkUrl) && /^[a-fA-F0-9]{64}$/.test(String(android.sha256 || ''));
+      /^https:\/\/github\.com\//.test(android.apkUrl) && /^[a-fA-F0-9]{64}$/.test(String(android.sha256 || '')) &&
+      Number.isInteger(Number(android.versionCode)) && Number(android.versionCode) > 0;
     var html = '<div class="aw-update-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>Última versión publicada</strong><span style="padding:4px 8px;border-radius:99px;background:#14532d;color:#bbf7d0;font-size:11px">v' + escapeHtml(data.version) + '</span></div>' +
       '<p id="awUpdateNotes">' + escapeHtml(data.releaseNotes || 'Esta publicación no incluye notas.') + '</p>';
     if (apkReady) {
@@ -176,7 +182,7 @@
       target.querySelector('#awUpdateDownload').addEventListener('click', function () {
         if (window.AndroidUpdateInstaller && typeof window.AndroidUpdateInstaller.downloadAndInstall === 'function') {
           setStatus('Solicitando la descarga segura a Android…', false);
-          window.AndroidUpdateInstaller.downloadAndInstall(android.apkUrl, android.sha256, data.version);
+          window.AndroidUpdateInstaller.downloadAndInstall(android.apkUrl, android.sha256, data.version, Number(android.versionCode));
         } else {
           setStatus('Este dispositivo no tiene el instalador nativo integrado. Abre GitHub Releases para consultar la publicación.', true);
           window.open(releaseUrl, '_blank', 'noopener');
