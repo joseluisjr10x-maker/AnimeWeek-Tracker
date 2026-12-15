@@ -1230,9 +1230,11 @@ async function restoreFallbackStorage(){
    if(latestRaw){const latestParsed=JSON.parse(latestRaw);latestLocalValid=!!(latestParsed&&Array.isArray(latestParsed.anime)&&latestParsed.schedule&&typeof latestParsed.schedule==='object');latestLocalData=latestLocalValid?latestParsed:null;}
    else{latestLocalData=null;latestLocalValid=false;}
   }catch(_){latestLocalData=null;latestLocalValid=false;}
+  const memoryHasSavedData=!!(data&&Array.isArray(data.anime)&&data.schedule&&Number(data.updatedAt)>0);
+  const localStateValid=latestLocalValid||memoryHasSavedData;
   const localStamp=Math.max(Number(latestLocalData?.updatedAt)||0,Number(data?.updatedAt)||0),fallbackStamp=Number(fallbackData?.updatedAt)||0;
   // Recuperar IndexedDB solo si es la copia válida más reciente; nunca revivir una copia antigua.
-  if(fallbackValid&&(!latestLocalValid||fallbackStamp>localStamp)){
+  if(fallbackValid&&(!localStateValid||fallbackStamp>localStamp)){
    data=fallbackData;
    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(_){}
    showSaveStatus(localValid?'Se recuperó la versión local más reciente desde IndexedDB.':'Se recuperaron tus datos desde la copia local alternativa. Exporta un respaldo JSON para mayor seguridad.');
