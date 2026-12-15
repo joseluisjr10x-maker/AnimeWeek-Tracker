@@ -27,6 +27,7 @@ const context = {
   getAgendaCapacities: () => ({lunes:1,martes:1,miércoles:1,jueves:0,viernes:0,sábado:0,domingo:0}),
   isoWeekKey: () => '2026-W45',
   shuffleNonAiringSlots: schedule => ({schedule,moves:[]}),
+  canScheduleEpisode: () => ({ok:true}),
   isWeeklyFixedAnime: () => false,
   isSpecialExtra: () => false,
   scheduleCount: (schedule, day) => (schedule[day] || []).length,
