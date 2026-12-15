@@ -5,9 +5,9 @@ const html=fs.readFileSync(require('path').join(__dirname,'..','web','index.html
 function sliceBetween(start,end){const a=html.indexOf(start),b=html.indexOf(end,a);assert(a>=0&&b>a,'No se encontró '+start);return html.slice(a,b);}
 const metadata=sliceBetween('function episodeMetadataFromAniList(media,checkedAt=','async function ensureAniListEpisodeMetadata(a,force=false){');
 const anchor=sliceBetween('function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capacities,days){','function normalizeNonAiringSlots(proposal, sourceIds, days){');
-const context={airingDayFromTimestamp:()=> 'miércoles',anime:id=>({id,title:id,watched:2}),slotEpisodeNumber:slot=>{const m=String(slot?.ep||'').match(/episodio\\s+(\\d+)/i);return m?Number(m[1]):0;}};
+const context={airingDayFromTimestamp:()=> 'miércoles',anime:id=>({id,title:id,watched:2}),slotEpisodeNumber:slot=>Number(String(slot?.ep||'').match(/[0-9]+/)?.[0]||0)};
 vm.createContext(context);
-vm.runInContext(metadata+'\\n'+anchor,context);
+vm.runInContext(metadata+String.fromCharCode(10)+anchor,context);
 const now=1000;
 const releasing={episodes:12,status:'RELEASING',airedSchedule:{nodes:[1,2,3,4,5].map(episode=>({episode,airingAt:100+episode}))},futureSchedule:{nodes:[{episode:6,airingAt:1100}]},nextAiringEpisode:{episode:6,airingAt:1100}};
 const meta=context.episodeMetadataFromAniList(releasing,'2026-12-15T00:00:00.000Z',now);
