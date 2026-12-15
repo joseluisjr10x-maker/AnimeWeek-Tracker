@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/agenda-management-rebuild
+      - fix/fixed-extras-and-agenda-picker
   workflow_dispatch:
 
 permissions:
