@@ -2815,8 +2815,8 @@ function addDiscoveredAnime(id,status){
  if(!item){const menu=document.getElementById('discoverAddMenu-'+id);if(menu)menu.classList.add('hidden');return}
  const title=discoverTitle(item),cover=discoverCover(item);
  const existing=data.anime.find(a=>discoverMatchesLibraryEntry(a,item));
- if(existing){existing.status=status;if(cover&&!existing.cover)existing.cover=cover;existing.coverSource='AniList';existing.coverSourceId=String(item.id);existing.seasonYear=discoverYear(item)||existing.seasonYear||0;existing.format=item.format||existing.format||'';existing.episodes=Number(item.episodes)||existing.episodes||0;existing.coverMatchTitle=title;window.__lastDiscoveredAnimeId=existing.id;discoverLoaded=false;save();return}
- const createdId=slug(title)+'-'+String(item.id);data.anime.push({id:createdId,title,watched:status==='completed'?Number(item.episodes)||0:0,status,airingDay:'',nextLabel:'',cover,coverSource:'AniList',coverSourceId:String(item.id),coverMatchTitle:title,seasonYear:discoverYear(item),format:item.format||'',episodes:Number(item.episodes)||0,colors:['#51427d','#267e92'],source:'AniList'});
+ if(existing){existing.status=status;if(cover&&!existing.cover)existing.cover=cover;existing.coverSource='AniList';existing.coverSourceId=String(item.id);existing.seasonYear=discoverYear(item)||existing.seasonYear||0;existing.format=item.format||existing.format||'';existing.episodes=Number(item.episodes)||existing.episodes||0;existing.coverMatchTitle=title;const availability=window.EpisodeAvailability.fromAniList(item);if(availability){existing.episodeAvailability=availability;existing.episodes=availability.totalEpisodes||0;}window.__lastDiscoveredAnimeId=existing.id;discoverLoaded=false;save();return}
+ const createdId=slug(title)+'-'+String(item.id),availability=window.EpisodeAvailability.fromAniList(item);data.anime.push({id:createdId,title,watched:status==='completed'?Number(item.episodes)||0:0,status,airingDay:'',nextLabel:'',cover,coverSource:'AniList',coverSourceId:String(item.id),coverMatchTitle:title,seasonYear:discoverYear(item),format:item.format||'',episodes:availability?.totalEpisodes||0,episodeAvailability:availability||undefined,colors:['#51427d','#267e92'],source:'AniList'});
  window.__lastDiscoveredAnimeId=createdId;discoverLoaded=false;save();
  document.querySelectorAll('.discover-add-menu').forEach(menu=>menu.classList.add('hidden'));
  const statusEl=document.getElementById('discoverStatus');if(statusEl)statusEl.textContent='Añadido a tu biblioteca: '+title+' · '+labelStatus(status)+'.';
@@ -2919,22 +2919,15 @@ function addCalendarAnime(key,action='library'){
   if(item.episode)a.nextLabel=`Episodio ${item.episode}`;
   if(a.status==='planned')a.status='airing';
  }
+ const episodeInfo=window.EpisodeAvailability.fromAniList({status:item.status,episodes:item.episodes,nextAiringEpisode:item.episode?{episode:item.episode,airingAt:item.airingAt}:null});
+ if(episodeInfo){a.episodeAvailability=episodeInfo;a.episodes=episodeInfo.totalEpisodes||0;}
  const alreadyScheduled=isScheduled(a.id);
  if(action==='library'){
   save();alert(`${a.title} está guardado en tu biblioteca${alreadyScheduled?' y ya aparece en la agenda.':'.'}`);return;
  }
  if(action==='both'||action==='agenda'){
-  if(!alreadyScheduled){
-   const day=bestDayFor(a.id);
-   if(day&&placeInDay(a.id,day)){
-    data.waitlist=(data.waitlist||[]).filter(x=>x.id!==a.id);
-    save();window.selectedWeekDay=day;switchView('week');setWeekDay(day);
-    alert(`${a.title} se añadió ${action==='both'?'a tu biblioteca y ':''}a la agenda del ${day}.`);return;
-   }
-   if(!(data.waitlist||[]).some(x=>x.id===a.id))queueEntry(a.id,'airing');
-   save();switchView('week');alert(`${a.title} se guardó en tu biblioteca y quedó pendiente en la lista de espera porque no hay espacios disponibles.`);return;
-  }
-  save();alert(`${a.title} ya estaba en tu agenda; se conservó sin crear duplicados.`);
+  if(alreadyScheduled){save();alert(`${a.title} ya estaba en tu agenda; se conservó sin crear duplicados.`);return;}
+  sendToAgenda(a.id);
  }
 }
 async function loadAiringCalendar(){
