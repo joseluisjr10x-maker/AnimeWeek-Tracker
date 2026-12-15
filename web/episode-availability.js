@@ -101,9 +101,24 @@
     };
   }
 
+  function merge(anime, media, now = Date.now()) {
+    const info = fromAniList(media, now);
+    if (!info) return null;
+    const previous = get(anime);
+    // If a valid AniList response is incomplete for the airing counter, retain the
+    // last confirmed counter for the same AniList status. Never carry over a guessed total.
+    if (info.availableEpisodes == null && previous.source === 'AniList' &&
+        previous.status === info.status && previous.availableEpisodes != null) {
+      info.availableEpisodes = previous.availableEpisodes;
+      info.airedEpisodes = previous.airedEpisodes;
+      info.known = true;
+    }
+    return info;
+  }
+
   function apply(anime, media, now = Date.now()) {
     if (!anime) return null;
-    const info = fromAniList(media, now);
+    const info = merge(anime, media, now);
     if (!info) return null;
     anime.episodeAvailability = info;
     // AniList is authoritative for the total. Do not retain an old guessed total
@@ -134,6 +149,7 @@
 
   return Object.freeze({
     fromAniList,
+    merge,
     get,
     apply,
     canSchedule,
