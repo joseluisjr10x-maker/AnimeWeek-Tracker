@@ -86,7 +86,7 @@ async function restore(localData, fallbackData) {
     Array
   };
   vm.createContext(context);
-  await vm.runInContext('restoreFallbackStorage()', context);
+  await vm.runInContext(restoreCode + '\\nrestoreFallbackStorage()', context);
   return context.data;
 }
 
