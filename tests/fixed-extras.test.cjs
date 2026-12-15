@@ -1,0 +1,83 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'web', 'index.html'), 'utf8');
+
+function between(start, end) {
+  const a = html.indexOf(start);
+  const b = html.indexOf(end, a);
+  assert.ok(a >= 0 && b > a, `No se encontró bloque ${start}`);
+  return html.slice(a, b);
+}
+
+const days = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+const library = {
+  queued: {id:'queued',status:'planned',watched:2},
+  scheduled: {id:'scheduled',status:'watching',watched:4},
+  airing: {id:'airing',status:'airing',watched:1},
+  completed: {id:'completed',status:'completed',watched:12}
+};
+const data = {
+  anime: Object.values(library),
+  waitlist: [{id:'queued'}],
+  schedule: {
+    lunes: [{id:'scheduled'},{id:'airing'}],
+    martes: [{id:'old'}],
+    miércoles: [], jueves: [], viernes: [], sábado: [], domingo: []
+  },
+  doneSlots: {}
+};
+const stored = new Map();
+const dom = new Map();
+const context = {
+  FIXED_DAYS: days,
+  fixed: [{day:'Lunes',id:'scheduled',ep:'Episodio 5'}],
+  fixedLimits: Object.fromEntries(days.map(day=>[day,1])),
+  fixedExtrasDraft: null,
+  data,
+  anime: id => library[id] || null,
+  aniListConfirmedDay: a => a?.id === 'airing' ? 'lunes' : '',
+  isScheduled: id => Object.values(data.schedule).some(list=>list.some(slot=>slot?.id===id)),
+  esc: value => String(value ?? ''),
+  modal: () => {},
+  closeModal: () => {},
+  render: () => {},
+  save: () => {},
+  alert: message => { context.lastAlert = message; },
+  console,
+  document: {getElementById: id => dom.get(id) || null},
+  localStorage: {getItem:key=>stored.get(key)||null,setItem:(key,value)=>stored.set(key,value)},
+  queueRemovedAgendaAnime: (id,reason) => { if(!data.waitlist.some(x=>x.id===id))data.waitlist.push({id,reason}); },
+  promoteWaitingQueue: () => {},
+  window: {}
+};
+vm.createContext(context);
+vm.runInContext(
+  between('function fixedAnimeIsAiring(a){','// Restore fixed extras and per-day caps') +
+  between('function visualPickerCandidates(mode=\'agenda\'){','function visualPickerCard(a,selectedId){') +
+  between('function saveSlot(day,index,kind,chosenId){','function addSlot(day){'),
+  context
+);
+const run = code => vm.runInContext(code, context);
+
+// Opening the settings must create an isolated draft and leave live assignments untouched.
+const before = JSON.stringify(context.fixed);
+run('configureFixedExtras()');
+assert.equal(JSON.stringify(context.fixed), before, 'Abrir la configuración no debe borrar ni cambiar extras guardados');
+assert.equal(context.fixedExtrasDraft.items[0].day, 'lunes', 'Los días guardados deben normalizarse sin perder asignaciones');
+
+// Only queued or scheduled anime that are not airing can be selected.
+assert.equal(run('fixedAnimeEligible(anime("queued"))'), true, 'Los animes en espera son elegibles');
+assert.equal(run('fixedAnimeEligible(anime("scheduled"))'), true, 'Los animes de agenda no emitidos son elegibles');
+assert.equal(run('fixedAnimeEligible(anime("airing"))'), false, 'Los animes en emisión nunca son elegibles');
+assert.equal(run('fixedAnimeEligible(anime("completed"))'), false, 'Un anime fuera de espera y agenda no es elegible');
+assert.deepEqual(Array.from(run('visualPickerCandidates().map(a=>a.id)')), ['queued','scheduled'], 'El selector debe mostrar solo espera y agenda no emitida');
+
+// Replacing an agenda slot with another scheduled title must move it, not duplicate it.
+run('saveSlot("martes",0,"main","scheduled")');
+assert.equal(data.schedule.lunes[0].id, '', 'El anime elegido debe salir de su espacio anterior');
+assert.equal(data.schedule.martes[0].id, 'scheduled', 'El anime elegido debe ocupar el nuevo espacio');
+assert.equal(data.schedule.lunes[1].id, 'airing', 'El anime en emisión debe permanecer intacto');
+assert.ok(data.waitlist.some(x=>x.id==='old'), 'El anime reemplazado debe conservarse en espera');
+
+console.log('OK: extras fijos, elegibilidad visual y cambio de anime sin duplicados.');
