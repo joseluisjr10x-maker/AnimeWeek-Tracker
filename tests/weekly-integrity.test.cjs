@@ -97,6 +97,34 @@ assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal, propo
 const lostSunday = {schedule:{domingo:[],lunes:[{id:'existing',ep:'Episodio 4'}]},waitlist:[]};
 assert(context.validateWeeklyProposal(lostSunday,[{id:'existing',day:'domingo',slot:{id:'existing',ep:'Episodio 3'}}]).some(x=>x.includes('domingo')));
 
+// Capacidad estricta jueves-domingo: mover una emisión al jueves no debe duplicarla
+// al restaurar su ubicación anterior del domingo.
+const weekendCaps = {lunes:0,martes:0,miércoles:0,jueves:1,viernes:1,sábado:1,domingo:1};
+context.getAgendaCapacities = () => weekendCaps;
+context.data = {
+  schedule: {lunes:[],martes:[],miércoles:[],jueves:[],viernes:[],sábado:[],domingo:[{id:'existing',ep:'Episodio 3'}]},
+  doneSlots: {}, waitlist: [], settings: {}
+};
+proposal = context.makeWeeklyProposal();
+context.prepareAiringAnchor(proposal, 'existing', 'jueves', 4, 3, weekendCaps, days);
+context.restoreMissingWeeklyAssignments(proposal, proposal.protectedAssignments);
+assert.equal((proposal.schedule.jueves||[]).filter(x=>x?.id).length,1,'Jueves no debe superar su límite de 1');
+assert.equal((proposal.schedule.domingo||[]).filter(x=>x?.id).length,0,'El slot anterior del domingo debe sustituirse al anclar el anime al jueves');
+assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal,proposal.protectedAssignments,weekendCaps)),[]);
+
+// Si un día ya está lleno, restaurar una asignación antigua debe conservar el anime
+// en la lista de espera en lugar de añadir un segundo slot.
+context.data = {schedule:{lunes:[],martes:[],miércoles:[],jueves:[],viernes:[],sábado:[],domingo:[{id:'blocker',ep:'Episodio 2'}]},doneSlots:{},waitlist:[],settings:{}};
+proposal = {schedule:structuredClone(context.data.schedule),waitlist:[],dayConflicts:[],airingInfo:{}};
+context.restoreMissingWeeklyAssignments(proposal,[{id:'existing',day:'domingo',slot:{id:'existing',ep:'Episodio 3'}}]);
+assert.equal((proposal.schedule.domingo||[]).filter(x=>x?.id).length,1,'La restauración no puede exceder el límite del domingo');
+assert(proposal.waitlist.some(x=>x.id==='existing'),'El anime desplazado por capacidad debe conservarse en espera');
+assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal,[{id:'existing',day:'domingo',slot:{id:'existing',ep:'Episodio 3'}}],weekendCaps)),[]);
+
+// La validación final también debe bloquear cualquier día que exceda su configuración.
+const overCapacity = {schedule:{lunes:[],martes:[],miércoles:[],jueves:[],viernes:[],sábado:[],domingo:[{id:'existing'},{id:'blocker'}]},waitlist:[]};
+assert(context.validateWeeklyProposal(overCapacity,[],weekendCaps).some(x=>x.includes('domingo supera la capacidad')));
+
 // A12: recuperar una asignación desaparecida y bloquear una propuesta inconsistente.
 const missing = {schedule:{lunes:[]}, waitlist:[], protectedAssignments:[{id:'existing',day:'lunes',slot:{id:'existing',ep:'Episodio 3'}}]};
 context.restoreMissingWeeklyAssignments(missing, missing.protectedAssignments);
