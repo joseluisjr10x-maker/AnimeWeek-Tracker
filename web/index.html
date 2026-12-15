@@ -4159,7 +4159,7 @@ addToWaitlistFromLibrary=function(id){awAddToWaitlistBeforeDiscoverStatus(id);co
  let app=null;
  function goBackInsideApp(){if(busy)return;busy=true;try{if(typeof window.__awUnifiedBack==='function'){window.__awUnifiedBack(app);return;}if(hasModal()){window.closeModal?.();return;}if(activeView()!=='home'){window.switchView?.('home');return;}app?.exitApp?.();}finally{setTimeout(()=>{busy=false;},220);}}
  window.__animeWeekHandleBack=goBackInsideApp;
- try{const cap=window.Capacitor;app=cap?.Plugins?.App||(typeof cap?.registerPlugin==='function'?cap.registerPlugin('App'):null);if(app&&typeof app.addListener==='function'){const registration=app.addListener('backButton',()=>goBackInsideApp());if(registration&&typeof registration.catch==='function')registration.catch(err=>console.warn('No se pudo registrar Atrás de Android.',err));}}catch(err){console.warn('No se pudo inicializar Atrás de Android.',err);}
+ try{const cap=window.Capacitor;app=window.AnimeWeekNavigation||cap?.Plugins?.App||(typeof cap?.registerPlugin==='function'?cap.registerPlugin('App'):null);if(app&&typeof app.addListener==='function'){const registration=app.addListener('backButton',()=>goBackInsideApp());if(registration&&typeof registration.catch==='function')registration.catch(err=>console.warn('No se pudo registrar Atrás de Android.',err));}}catch(err){console.warn('No se pudo inicializar Atrás de Android.',err);}
  document.addEventListener('backbutton',event=>{event?.preventDefault?.();goBackInsideApp();},false);
 })();
 </script>
