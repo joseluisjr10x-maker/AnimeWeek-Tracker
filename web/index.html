@@ -2445,7 +2445,7 @@ function validateWeeklyProposal(proposal,protectedAssignments=[],capacities=getA
   const anchoredDay=proposal.airingInfo?.[item.id]?.targetDay;
   const remainsOnAiringDay=anchoredDay&&WEEK_DAYS.includes(anchoredDay)&&(proposal?.schedule?.[anchoredDay]||[]).some(slot=>slot?.id===item.id);
   const remainsInWaitlist=(proposal?.waitlist||[]).some(entry=>entry?.id===item.id);
-  if(!remainsOnOriginalDay&&!remainsOnAiringDay&&!remainsInWaitlist)errors.push(`${anime(item.id)?.title||item.id} perdió su asignación y no quedó en espera.`);
+  if(!remainsOnOriginalDay&&!remainsOnAiringDay&&!remainsInWaitlist)errors.push(`${anime(item.id)?.title||item.id} perdió su asignación del ${item.day} y no quedó en espera.`);
  }
  for(const entry of proposal?.waitlist||[]){
   const id=entry?.id;if(!id)continue;
