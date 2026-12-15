@@ -2264,6 +2264,18 @@ function fillEveryAvailableSlot(proposal, sourceIds, behindIds=[]){
   }
   proposal.schedule[day]=kept;
  }
+ // Segunda barrera: retirar cualquier capítulo que AniList aún no haya emitido o que exceda el total.
+ for(const day of days){
+  proposal.schedule[day]=(proposal.schedule[day]||[]).filter(slot=>{
+   if(!slot?.id)return false;
+   const a=anime(slot.id),ep=slotEpisodeNumber(slot),update=proposal.animeUpdates?.[slot.id];
+   if(!a||!ep)return true;
+   const availability=episodeAvailability(a,update);
+   if(availability.totalKnown&&ep>availability.total)return false;
+   if(availability.airedKnown&&ep>availability.aired)return false;
+   return true;
+  });
+ }
  normalizeNonAiringSlots(proposal,sourceIds,days);
  const confirmedBehind=new Set(behindIds||[]),ids=[...new Set((sourceIds||[]).filter(Boolean))],tokens=[];
  for(let order=0;order<ids.length;order++){
@@ -2402,6 +2414,8 @@ function validateWeeklyProposal(proposal,protectedAssignments=[]){
    const a=anime(slot.id);
    if(!a){errors.push(`La asignación ${slot.id} de ${day} no existe en la biblioteca.`);continue;}
    scheduled.add(slot.id);
+   const episode=slotEpisodeNumber(slot),availability=episodeAvailability(a,proposal?.animeUpdates?.[slot.id]);
+   if(episode>0&&((availability.totalKnown&&episode>availability.total)||(availability.airedKnown&&episode>availability.aired)))errors.push(`${a.title}: Episodio ${episode} no está disponible según AniList (emitidos: ${availability.airedKnown?availability.aired:'?'}; total: ${availability.totalKnown?availability.total:'?'}).`);
    if(daySeen.has(slot.id)&&!isWeeklyFixedAnime(a)&&!isSpecialExtra(slot.id))errors.push(`${a.title} aparece más de una vez el ${day}.`);
    daySeen.add(slot.id);
   }
@@ -3353,29 +3367,32 @@ function replaceAnime(id){
  const a=anime(id);if(!a)return;
  openVisualAnimePicker({title:'Cambiar anime',currentId:'',replaceId:id,onPick:'replace'});
 }
-function applyVisualReplace(oldId,newId){
+async function applyVisualReplace(oldId,newId){
  if(!newId||newId===oldId){closeModal();return}
  const chosen=anime(newId);if(!chosen){closeModal();return}
+ const verified=await ensureAniListEpisodeMetadata(chosen);
+ if(!verified.ok){alert('No se pudo verificar la disponibilidad del anime en AniList. No se reemplazó el espacio.');return}
+ const next=Math.max(1,Number(chosen.watched)||0)+1,check=canScheduleEpisode(chosen,next);
+ if(!check.ok){alert(check.reason==='not-aired'?'El próximo episodio todavía no se ha estrenado. No se reemplazó el espacio.':'El próximo episodio supera el total confirmado. No se reemplazó el espacio.');return}
  let replaced=false;
- for(const day of Object.keys(data.schedule)){data.schedule[day]=data.schedule[day].map(slot=>{if(slot.id===oldId&&!replaced){replaced=true;return {...slot,id:newId,ep:`Episodio ${(Number(chosen.watched)||0)+1}`}}return slot})}
+ for(const day of Object.keys(data.schedule)){data.schedule[day]=data.schedule[day].map(slot=>{if(slot.id===oldId&&!replaced){replaced=true;return {...slot,id:newId,ep:'Episodio '+next}}return slot})}
  if(!replaced){alert('Este anime no tiene un espacio principal asignado. Puedes cambiarlo desde “Mi semana”.');closeModal();return}
- data.waitlist=(data.waitlist||[]).filter(x=>x.id!==newId);
- queueRemovedAgendaAnime(oldId,'replaced-from-agenda');
- promoteWaitingQueue();save();closeModal();
+ data.waitlist=(data.waitlist||[]).filter(x=>x.id!==newId);queueRemovedAgendaAnime(oldId,'replaced-from-agenda');promoteWaitingQueue();save();closeModal();
 }
-function replaceScheduledWithAniList(oldId,item){
+async function replaceScheduledWithAniList(oldId,item){
  const title=item.title?.english||item.title?.userPreferred||item.title?.romaji||item.title?.native||'Anime';
  const cover=item.coverImage?.extraLarge||item.coverImage?.large||item.coverImage?.medium||'';
  let found=data.anime.find(a=>discoverMatchesLibraryEntry(a,item));
- if(!found){
-  found={id:slug(title)+'-'+String(item.id),title,watched:0,status:'watching',airingDay:'',nextLabel:'',cover,coverSource:'AniList',coverSourceId:String(item.id),coverMatchTitle:title,seasonYear:discoverYear(item),format:item.format||'',episodes:Number(item.episodes)||0,colors:['#51427d','#267e92'],source:'AniList'};
-  data.anime.push(found);
- }else{if(cover&&!found.cover)found.cover=cover;found.coverSource='AniList';found.coverSourceId=String(item.id);found.coverMatchTitle=title;found.seasonYear=discoverYear(item)||found.seasonYear||0;found.format=item.format||found.format||'';found.episodes=Number(item.episodes)||found.episodes||0;}
+ if(!found){found={id:slug(title)+'-'+String(item.id),title,watched:0,status:'watching',airingDay:'',nextLabel:'',cover,coverSource:'AniList',coverSourceId:String(item.id),coverMatchTitle:title,seasonYear:discoverYear(item),format:item.format||'',episodes:Number(item.episodes)||0,colors:['#51427d','#267e92'],source:'AniList'};data.anime.push(found);}
+ else{if(cover&&!found.cover)found.cover=cover;found.coverSource='AniList';found.coverSourceId=String(item.id);found.coverMatchTitle=title;found.seasonYear=discoverYear(item)||found.seasonYear||0;found.format=item.format||found.format||'';found.episodes=Number(item.episodes)||found.episodes||0;}
+ const verified=await ensureAniListEpisodeMetadata(found,true);
+ if(!verified.ok){alert('AniList no pudo confirmar los episodios disponibles. No se reemplazó el espacio.');return;}
+ const next=Math.max(1,Number(found.watched)||0)+1,check=canScheduleEpisode(found,next);
+ if(!check.ok){alert(check.reason==='not-aired'?'El primer episodio pendiente todavía no se ha estrenado.':'El episodio pendiente supera el total confirmado.');return;}
  let replaced=false;
- for(const day of Object.keys(data.schedule)){data.schedule[day]=data.schedule[day].map(slot=>{if(slot.id===oldId&&!replaced){replaced=true;return {...slot,id:found.id,ep:`Episodio ${(found.watched||0)+1}`}}return slot})}
+ for(const day of Object.keys(data.schedule)){data.schedule[day]=data.schedule[day].map(slot=>{if(slot.id===oldId&&!replaced){replaced=true;return {...slot,id:found.id,ep:'Episodio '+next}}return slot})}
  if(!replaced){alert('Este anime no tiene un espacio principal asignado. Puedes cambiarlo desde “Mi semana”.');return}
- queueRemovedAgendaAnime(oldId,'replaced-from-agenda');
- save();closeModal();
+ queueRemovedAgendaAnime(oldId,'replaced-from-agenda');save();closeModal();
 }
 function setupManageAnimeSearch(inputId,resultsId,statusId,onChoose){
  const input=document.getElementById(inputId),results=document.getElementById(resultsId),status=document.getElementById(statusId);if(!input||!results)return;
