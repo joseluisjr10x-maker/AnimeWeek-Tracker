@@ -37,6 +37,9 @@ assert.match(updater, /Number\.isInteger\(Number\(android\.versionCode\)\)/, 'up
 assert.match(updater, /downloadAndInstall\(android\.apkUrl, android\.sha256, data\.version, Number\(android\.versionCode\)\)/, 'updater passes the expected versionCode to Android');
 assert.match(installer, /candidate\.versionName/, 'native updater checks APK versionName against the manifest');
 assert.match(installer, /candidateCode != expectedVersionCode/, 'native updater checks APK versionCode against the manifest');
+assert.match(notificationWorker, /version\.matches/, 'background update checks require a semantic version');
+assert.match(notificationWorker, /sha256\.matches/, 'background update checks require a SHA-256 hash');
+assert.match(notificationWorker, /apkUrl\.contains\(\"\/releases\/download\/\"\)/, 'background update checks require a GitHub Release APK');
 assert.match(main, /"AndroidUpdateInstaller"/, 'MainActivity exposes the native update bridge');
 assert.match(installer, /setLauncherTheme/, 'native bridge can switch the launcher icon with the selected theme');
 assert.ok(installer.includes('95.30.2'), 'native updater fallback version is current');
