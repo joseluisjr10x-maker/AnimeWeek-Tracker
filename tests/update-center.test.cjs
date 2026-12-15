@@ -23,6 +23,8 @@ assert.match(index, /<script src="update-center\.js"><\/script>/, 'web app loads
 assert.match(index, /<script src="episode-availability\.js"><\/script>/, 'web app loads the AniList episode availability guard');
 assert.match(index, /episodeAvailabilityMarkup\(a\)/, 'anime details display total, aired and available episodes');
 assert.match(index, /canScheduleEpisode\(a,episode/, 'agenda scheduling validates episode availability');
+assert.match(index, /id="optionalGrid"/, 'Sunday optional extras remain available in the weekly agenda');
+assert.match(index, /function toggleOptional/, 'optional Sunday extras retain their completion control');
 assert.match(index, /agenda-notice-visibility[\s\S]*?\.notice\{display:none!important\}/, 'informational notice boxes are hidden without deleting their markup');
 assert.match(index, /<\/body>\s*<\/html>\s*$/, 'document has a single final HTML close');
 assert.match(index, /nativeBridge\.saveJson\(safeName,json,requestId\)/, 'Android backup passes its confirmation callback ID');
