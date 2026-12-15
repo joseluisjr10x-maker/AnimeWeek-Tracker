@@ -5,7 +5,11 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync('web/index.html', 'utf8');
 const java = fs.readFileSync('android/app/src/main/java/com/animeweek/tracker/MainActivity.java', 'utf8');
-const match = html.match(/<script id="v95-18-android-back-navigation">([\\s\\S]*?)<\\/script>/);
+const scriptStart = html.indexOf('<script id="v95-18-android-back-navigation">');
+const scriptEnd = html.indexOf('</script>', scriptStart);
+const match = scriptStart >= 0 && scriptEnd > scriptStart
+  ? [null, html.slice(scriptStart + '<script id="v95-18-android-back-navigation">'.length, scriptEnd)]
+  : null;
 assert.ok(match, 'Android back navigation script must exist');
 
 function runBack({ modal = false, explorer = false, view = 'home', state = {}, nativeBridge = true } = {}) {
