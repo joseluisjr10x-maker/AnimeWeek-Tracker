@@ -2318,6 +2318,14 @@ function fillEveryAvailableSlot(proposal, sourceIds, behindIds=[]){
    for(let i=0;i<tokens.length;i++){
     const t=tokens[i];
     if((proposal.schedule[day]||[]).some(slot=>slot?.id===t.id))continue;
+    // Continuidad estricta: no colocar un capítulo si uno anterior sigue pendiente
+    // o ya está asignado a un día posterior. Así E2/E3 nunca se adelantan a E1.
+    if(tokens.some(other=>other.id===t.id&&Number(other.ep)<Number(t.ep)))continue;
+    const earlierEpisodeScheduledLater=days.some((scheduledDay,scheduledIndex)=>{
+     if(scheduledIndex<=dayIndex)return false;
+     return (proposal.schedule[scheduledDay]||[]).some(slot=>slot?.id===t.id&&slotEpisodeNumber(slot)>0&&slotEpisodeNumber(slot)<Number(t.ep));
+    });
+    if(earlierEpisodeScheduledLater)continue;
     if(t.isAiring&&t.ep<=Math.max(0,Number(proposal.airingInfo?.[t.id]?.latestAired)||0)){
      const anchorDay=proposal.airingInfo?.[t.id]?.targetDay||'';
      const anchorIndex=days.indexOf(anchorDay);
@@ -2424,10 +2432,24 @@ function promoteWaitlistIntoProposal(proposal,queuedEntries,capacities){
  proposal.waitlist=remaining;
 }
 function validateWeeklyProposal(proposal,protectedAssignments=[],capacities=getAgendaCapacities()){
- const errors=[],scheduled=new Set(),queueSeen=new Set();
+ const errors=[],scheduled=new Set(),queueSeen=new Set(),episodeOrderByAnime=new Map();
  for(const day of WEEK_DAYS){
   const daySeen=new Set();
   const slots=proposal?.schedule?.[day]||[];
+  for(const slot of slots){
+   if(!slot?.id)continue;
+   const a=anime(slot.id);
+   if(!a)continue;
+   const effectiveStatus=proposal.animeUpdates?.[slot.id]?.status||a.status;
+   if(effectiveStatus==='airing'||isWeeklyFixedAnime(a)||isSpecialExtra(slot.id))continue;
+   const episode=slotEpisodeNumber(slot);
+   if(!episode)continue;
+   const previous=episodeOrderByAnime.get(slot.id);
+   if(previous&&episode<=previous.episode){
+    errors.push(a.title+' tiene una secuencia de episodios inválida: '+previous.label+' aparece antes de '+(slot.ep||('Episodio '+episode))+'.');
+   }
+   episodeOrderByAnime.set(slot.id,{episode,label:slot.ep||('Episodio '+episode)});
+  }
   const occupied=slots.filter(slot=>slot?.id&&anime(slot.id)).length;
   const limit=Math.max(0,Number(capacities?.[day])||0);
   if(occupied>limit)errors.push(`${day} supera la capacidad configurada: ${occupied}/${limit}.`);
