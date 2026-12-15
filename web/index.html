@@ -3282,7 +3282,12 @@ async function saveSlot(day,index,kind,chosenId){
   if(!verified.ok){alert('No se pudo verificar la disponibilidad de episodios en AniList. No se modificó el espacio.');return;}
   const target=ep||'Episodio '+(Math.max(0,Number(a.watched)||0)+1),number=slotEpisodeNumber({ep:target}),check=canScheduleEpisode(a,number);
   if(!check.ok){alert(check.reason==='not-aired'?'Ese episodio todavía no se ha estrenado según AniList.':check.reason==='beyond-total'?'Ese episodio supera el total confirmado de la serie.':'No se pudo confirmar la disponibilidad del episodio.');return;}
-  const previous=data.schedule[day]?.[index]?.id;data.schedule[day][index]={id,ep:target};data.waitlist=(data.waitlist||[]).filter(x=>x.id!==id);if(previous&&previous!==id)queueRemovedAgendaAnime(previous,'replaced-from-agenda');
+  const previous=data.schedule[day]?.[index]?.id;
+  // Move an existing title instead of duplicating it in another day.
+  for(const otherDay of Object.keys(data.schedule||{})){
+   (data.schedule[otherDay]||[]).forEach((slot,slotIndex)=>{if(slot?.id===id&&!(otherDay===day&&slotIndex===index)){slot.id='';slot.ep='';}});
+  }
+  data.schedule[day][index]={id,ep:target};data.waitlist=(data.waitlist||[]).filter(x=>x.id!==id);if(previous&&previous!==id)queueRemovedAgendaAnime(previous,'replaced-from-agenda');
  }
  promoteWaitingQueue();save();closeModal();
 }
@@ -3765,7 +3770,10 @@ function fixedAnimeIsAiring(a){
 function fixedAnimeEligible(a){
  if(!a||fixedAnimeIsAiring(a))return false;
  const waiting=(data.waitlist||[]).some(entry=>entry.id===a.id);
- return waiting||isScheduled(a.id);
+ if(!(waiting||isScheduled(a.id)))return false;
+ // When AniList metadata is available, never reserve a fixed extra beyond the aired/confirmed episode range.
+ if(a.episodeMetadataSource==='AniList'&&!canScheduleEpisode(a,Math.max(1,(Number(a.watched)||0)+1)).ok)return false;
+ return true;
 }
 function fixedExtrasConfigMarkup(){
  const draft=fixedExtrasDraft||{items:fixed.map(x=>({...x,day:String(x.day).toLowerCase()})),limits:{...fixedLimits}};
