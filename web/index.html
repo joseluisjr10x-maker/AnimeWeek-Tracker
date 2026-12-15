@@ -2156,7 +2156,7 @@ function applyDetectedAiringToAgenda(a){
  }
  const updatedSlot={...slot,ep:`Episodio ${episode}`};
  if(source===a.airingDay){data.schedule[source][slotIndex]=updatedSlot;a.airingMovePending=false;return {moved:false,reason:'already-correct',updated:true};}
- const capacities=getAgendaCapacities(),target=data.schedule[a.airingDay]||[];
+ const capacities=getAgendaCapacities(),target=data.schedule[a.airingDay]||(data.schedule[a.airingDay]=[]);
  if(target.filter(x=>x?.id&&anime(x.id)).length>=capacities[a.airingDay]){
   data.schedule[source][slotIndex]=updatedSlot;
   a.airingMovePending=true;
