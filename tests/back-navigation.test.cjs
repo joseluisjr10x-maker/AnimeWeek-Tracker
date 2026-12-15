@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+// Regression coverage for the first Android system-back navigation fix.
+
 const html = fs.readFileSync('web/index.html', 'utf8');
 const java = fs.readFileSync('android/app/src/main/java/com/animeweek/tracker/MainActivity.java', 'utf8');
 const scriptStart = html.indexOf('<script id="v95-18-android-back-navigation">');
