@@ -2242,6 +2242,20 @@ function normalizeNonAiringSlots(proposal, sourceIds, days){
   }
  }
 }
+function removeUnavailableEpisodeSlots(proposal,days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo']){
+ for(const day of days){
+  proposal.schedule[day]=(proposal.schedule[day]||[]).filter(slot=>{
+   if(!slot?.id)return false;
+   const a=anime(slot.id),episode=slotEpisodeNumber(slot),update=proposal.animeUpdates?.[slot.id];
+   if(!a||!episode)return true;
+   const availability=episodeAvailability(a,update);
+   if(availability.totalKnown&&episode>availability.total)return false;
+   if(availability.airedKnown&&episode>availability.aired)return false;
+   return true;
+  });
+ }
+ return proposal;
+}
 function fillEveryAvailableSlot(proposal, sourceIds, behindIds=[]){
  const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
  const capacities=getAgendaCapacities();
@@ -2265,17 +2279,7 @@ function fillEveryAvailableSlot(proposal, sourceIds, behindIds=[]){
   proposal.schedule[day]=kept;
  }
  // Segunda barrera: retirar cualquier capítulo que AniList aún no haya emitido o que exceda el total.
- for(const day of days){
-  proposal.schedule[day]=(proposal.schedule[day]||[]).filter(slot=>{
-   if(!slot?.id)return false;
-   const a=anime(slot.id),ep=slotEpisodeNumber(slot),update=proposal.animeUpdates?.[slot.id];
-   if(!a||!ep)return true;
-   const availability=episodeAvailability(a,update);
-   if(availability.totalKnown&&ep>availability.total)return false;
-   if(availability.airedKnown&&ep>availability.aired)return false;
-   return true;
-  });
- }
+ removeUnavailableEpisodeSlots(proposal,days);
  normalizeNonAiringSlots(proposal,sourceIds,days);
  const confirmedBehind=new Set(behindIds||[]),ids=[...new Set((sourceIds||[]).filter(Boolean))],tokens=[];
  for(let order=0;order<ids.length;order++){
