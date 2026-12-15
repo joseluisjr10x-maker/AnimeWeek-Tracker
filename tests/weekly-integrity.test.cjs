@@ -1,6 +1,7 @@
 const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
+const EpisodeAvailability = require('../web/episode-availability.js');
 const html = fs.readFileSync(require('path').join(__dirname, '..', 'web', 'index.html'), 'utf8');
 function sliceBetween(start, end) {
   const a = html.indexOf(start); const b = html.indexOf(end, a);
@@ -12,10 +13,10 @@ const continuityCode = sliceBetween('function isEmptyAgendaSlot(slot){', 'functi
 const scheduledCode = sliceBetween('function isScheduled(id){', 'function queueEntry(id,reason){');
 const applyCode = sliceBetween('function applyWeeklyRenewal(){', '// Reorganización manual de la semana ACTUAL.');
 const library = {
-  existing: {id:'existing', title:'Anime existente', status:'airing', watched:2, nextLabel:'Episodio 3'},
-  blocker: {id:'blocker', title:'Anime que ocupa el día', status:'watching', watched:1},
-  waiting: {id:'waiting', title:'Anime en espera', status:'planned', watched:0},
-  airingWait: {id:'airingWait', title:'Emisión en espera', status:'airing', watched:0}
+  existing: {id:'existing', title:'Anime existente', status:'airing', watched:2, nextLabel:'Episodio 3', episodeAvailability:{source:'AniList',totalEpisodes:12,airedEpisodes:3,availableEpisodes:3,known:true}},
+  blocker: {id:'blocker', title:'Anime que ocupa el día', status:'watching', watched:1, episodeAvailability:{source:'AniList',totalEpisodes:12,airedEpisodes:12,availableEpisodes:12,known:true}},
+  waiting: {id:'waiting', title:'Anime en espera', status:'planned', watched:0, episodeAvailability:{source:'AniList',totalEpisodes:12,airedEpisodes:12,availableEpisodes:12,known:true}},
+  airingWait: {id:'airingWait', title:'Emisión en espera', status:'airing', watched:0, episodeAvailability:{source:'AniList',totalEpisodes:12,airedEpisodes:1,availableEpisodes:1,known:true}}
 };
 const context = {
   data: {},
@@ -31,7 +32,9 @@ const context = {
   structuredClone: value => structuredClone(value),
   WEEK_DAYS: ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],
   console,
-  window: {AgendaPriorityEngine: {calculateAllocationScore: () => ({allocationScore:0,priorityScore:0}),calculatePriorityScore: () => ({score:50})}},
+  window: {AgendaPriorityEngine: {calculateAllocationScore: () => ({allocationScore:0,priorityScore:0}),calculatePriorityScore: () => ({score:50})}, EpisodeAvailability},
+  episodeAvailabilityFor: (a,p) => p?.animeUpdates?.[a?.id]?.episodeAvailability || EpisodeAvailability.get(a),
+  canScheduleEpisode: (a,episode,p) => EpisodeAvailability.canSchedule(a,episode,p?.animeUpdates?.[a?.id]?.episodeAvailability || EpisodeAvailability.get(a)),
   alert: message => { context.lastAlert = message; },
   confirm: () => true,
   closeModal: () => {},
@@ -46,7 +49,7 @@ const capacities = {lunes:1,martes:1,miércoles:1,jueves:0,viernes:0,sábado:0,d
 
 // Continuidad: si el episodio 1 ya está asignado al miércoles, los episodios 2 y 3
 // no pueden adelantarse al lunes o martes durante el relleno automático de la semana.
-library.newSeries = {id:'newSeries',title:'Serie nueva',status:'planned',watched:0,episodes:12};
+library.newSeries = {id:'newSeries',title:'Serie nueva',status:'planned',watched:0,episodes:12,episodeAvailability:{source:'AniList',totalEpisodes:12,airedEpisodes:12,availableEpisodes:12,known:true}};
 context.getAgendaCapacities = () => ({lunes:1,martes:1,miércoles:1,jueves:1,viernes:1,sábado:0,domingo:0});
 const continuityProposal = {
   schedule:{lunes:[],martes:[],miércoles:[{id:'newSeries',ep:'Episodio 1'}],jueves:[],viernes:[],sábado:[],domingo:[]},
@@ -75,7 +78,7 @@ context.prepareAiringAnchor(proposal, 'existing', 'miércoles', 4, 3, capacities
 context.restoreMissingWeeklyAssignments(proposal, proposal.protectedAssignments);
 context.promoteWaitlistIntoProposal(proposal, context.data.waitlist, capacities);
 assert((proposal.schedule.lunes||[]).some(x=>x.id==='existing'), 'El anime existente debe conservar el lunes');
-assert((proposal.schedule.martes||[]).some(x=>x.id==='existing'), 'Las asignaciones previas de otros días también se conservan cuando no cabe el anclaje');
+assert(!(proposal.schedule.martes||[]).some(x=>x.id==='existing'), 'El episodio futuro E4 debe retirarse cuando AniList solo confirma hasta E3');
 assert(!(proposal.schedule.lunes||[]).some(x=>x.id==='waiting'), 'El anime en espera no puede reemplazar al existente');
 assert.strictEqual(proposal.waitlist.length, 1, 'Si no hay espacio libre, el título permanece en espera');
 assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal, proposal.protectedAssignments)), []);
@@ -107,7 +110,7 @@ proposal.animeUpdates = {airingWait:{status:'airing',airingDay:'domingo'}};
 context.restoreMissingWeeklyAssignments(proposal, proposal.protectedAssignments);
 context.promoteWaitlistIntoProposal(proposal, context.data.waitlist, context.getAgendaCapacities());
 assert((proposal.schedule.domingo||[]).some(x=>x.id==='existing'), 'La emisión del domingo no debe desaparecer al renovar');
-assert((proposal.schedule.domingo||[]).some(x=>x.id==='existing' && x.ep==='Episodio 4'), 'El episodio de emisión debe conservar el anclaje del domingo');
+assert((proposal.schedule.domingo||[]).some(x=>x.id==='existing' && x.ep==='Episodio 3'), 'El episodio de emisión debe anclar el último capítulo ya emitido, no el próximo');
 assert((proposal.schedule.lunes||[]).some(x=>x.id==='waiting'), 'Un título normal puede usar un día libre');
 assert(!(proposal.schedule.lunes||[]).some(x=>x.id==='airingWait'), 'Una emisión confirmada del domingo nunca debe enviarse al lunes');
 assert(proposal.waitlist.some(x=>x.id==='airingWait'), 'La emisión sin capacidad en su día permanece en espera');
