@@ -55,6 +55,11 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Development APK installs beside the stable app, so the user's production data is untouched.
+            applicationIdSuffix ".dev"
+            versionNameSuffix "-dev"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
