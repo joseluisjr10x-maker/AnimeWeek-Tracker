@@ -1146,6 +1146,7 @@ body[data-global-theme="dayofdead"] .home-profile{background:radial-gradient(cir
 </div>
 <div id="modalRoot"></div>
 <script src="agenda-priority.js"></script>
+<script src="episode-availability.js"></script>
 <script>
 const STORAGE_KEY='animeweek-tracker-v1';
 const PROFILE_KEY='animeweek-profile-v1';
@@ -1447,7 +1448,7 @@ function openLibraryDetail(id){
  const logoUrl=a.logoUrl||a.logo||a.titleLogo||'';
  const cover=coverUrl?`<img class="premium-detail-cover" src="${esc(coverUrl)}" alt="Portada de ${esc(a.title)}" onerror="this.style.display='none'">`:`<div class="premium-detail-cover premium-detail-cover-fallback" style="--cover-a:${esc(c[0])};--cover-b:${esc(c[1])}">✦</div>`;
  const inAgenda=isScheduled(id),inQueue=(data.waitlist||[]).some(x=>x.id===id);
- const watched=Math.max(0,Number(a.watched)||0),total=Math.max(0,Number(a.episodes)||0);
+ const episodeInfo=episodeAvailabilityFor(a),watched=Math.max(0,Number(a.watched)||0),total=episodeInfo.totalEpisodes==null?0:Number(episodeInfo.totalEpisodes)||0;
  const progress=total?Math.min(100,Math.round(watched/total*100)):(a.status==='completed'?100:0);
  const statusText=labelStatus(a.status);
  const safeId=esc(id);
@@ -1457,14 +1458,15 @@ function openLibraryDetail(id){
   <div class="premium-detail-top"><button class="premium-detail-close" onclick="closeModal()" aria-label="Cerrar ficha">✕</button></div>
   <div class="premium-detail-poster-wrap" aria-hidden="true">${cover}</div>
   <div class="premium-detail-heading"><div class="premium-title-art">${(a.logoUrl||a.logo||a.titleLogo)?`<img class="premium-anime-logo" src="${esc(a.logoUrl||a.logo||a.titleLogo)}" alt="Logotipo de ${esc(a.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><h2 style="display:none">${esc(a.title)}</h2>`:`<h2>${esc(a.title)}</h2>`}</div><p>${a.airingDay?'◷ Emisión: '+esc(a.airingDay):'Anime · Seguimiento personal'}</p>
-   <div class="premium-detail-tags"><span>${esc(a.type||'Anime')}</span>${a.year?`<span>${esc(a.year)}</span>`:''}${total?`<span>${total} episodios</span>`:''}</div>
+   <div class="premium-detail-tags"><span>${esc(a.type||'Anime')}</span>${a.year?`<span>${esc(a.year)}</span>`:''}${episodeInfo.totalEpisodes!=null?`<span>${episodeInfo.totalEpisodes} episodios</span>`:'<span>Total por confirmar</span>'}</div>
   </div>
   <div class="premium-detail-quickstats"><div><strong>${watched}${total?`<small>/${total}</small>`:''}</strong><span>Vistos</span></div><div><strong>${Number(a.personalScore??a.score)>0?'★ '+esc(a.personalScore??a.score):'—'}</strong><span>Tu puntuación</span></div><div><strong>${inAgenda?'✓':inQueue?'Ⅱ':'＋'}</strong><span>${inAgenda?'En agenda':inQueue?'En espera':'Sin programar'}</span></div></div>
  </div>
  <div class="premium-detail-content">
   <section class="premium-detail-section premium-primary-actions"><div class="premium-section-title"><div><span class="premium-eyebrow">ACCESO RÁPIDO</span><h3>¿Qué quieres hacer?</h3></div></div>${a.__discoverDraft?`<button class="premium-add-anime-cta" onclick="save();openLibraryDetail('${safeId}')">＋ Añadir anime a mi biblioteca</button>`:''}<div class="premium-status-selector" aria-label="Estado actual del anime"><button type="button" class="premium-status-choice status-watching ${['watching','airing'].includes(a.status)?'is-active':''}" aria-pressed="${['watching','airing'].includes(a.status)}" onclick="setLibraryStatus('${safeId}','watching')"><span class="status-symbol">▶</span><strong>Viendo</strong></button><button type="button" class="premium-status-choice status-planned ${a.status==='planned'?'is-active':''}" aria-pressed="${a.status==='planned'}" onclick="addToWaitlistFromLibrary('${safeId}')"><span class="status-symbol">◷</span><strong>En espera</strong></button><button type="button" class="premium-status-choice status-completed ${a.status==='completed'?'is-active':''}" aria-pressed="${a.status==='completed'}" onclick="setLibraryStatus('${safeId}','completed')"><span class="status-symbol">✓</span><strong>Completado</strong></button></div><div class="premium-action-launchpad"><button class="launch-continue" onclick="increment('${safeId}');openLibraryDetail('${safeId}')"><span>＋1</span><strong>Registrar episodio</strong><small>Continuar viendo</small></button><button class="launch-wait" onclick="addToWaitlistFromLibrary('${safeId}')"><span>◷</span><strong>Pasar a espera</strong><small>Quitar de seguimiento activo</small></button><button class="launch-done" onclick="setLibraryStatus('${safeId}','completed')"><span>✓</span><strong>Finalizar anime</strong><small>Marcar como terminado</small></button></div><button class="premium-agenda-cta" onclick="sendToAgenda('${safeId}');closeModal()">＋ Añadir a mi agenda semanal</button></section>
-  <section class="premium-detail-section premium-progress-card"><div class="premium-section-title"><div><span class="premium-eyebrow">TU SEGUIMIENTO</span><h3>Progreso</h3></div><strong>${progress}%</strong></div><div class="premium-progress-track"><span style="width:${progress}%"></span></div><div class="premium-progress-meta"><span>${watched} episodios vistos</span><span>${total?total+' episodios':'Total por definir'}</span></div>
+  <section class="premium-detail-section premium-progress-card"><div class="premium-section-title"><div><span class="premium-eyebrow">TU SEGUIMIENTO</span><h3>Progreso</h3></div><strong>${progress}%</strong></div><div class="premium-progress-track"><span style="width:${progress}%"></span></div><div class="premium-progress-meta"><span>${watched} episodios vistos</span><span>${episodeInfo.totalEpisodes!=null?total+' episodios':'Total por confirmar'}</span></div>
   </section>
+  ${episodeAvailabilityMarkup(a)}
   <section class="premium-detail-section"><div class="premium-section-title"><div><span class="premium-eyebrow">INFORMACIÓN</span><h3>Detalles del anime</h3></div></div><div class="premium-info-grid"><div><span>Estado</span><strong>${esc(statusText)}</strong></div><div><span>Tipo</span><strong>${esc(a.type||'Anime')}</strong></div><div><span>Año</span><strong>${esc(a.year||'No disponible')}</strong></div><div><span>Día de emisión</span><strong>${esc(a.airingDay||'No asignado')}</strong></div></div></section>
   <section class="premium-detail-section"><div class="premium-section-title"><div><span class="premium-eyebrow">PERSONALIZACIÓN</span><h3>Mi biblioteca</h3></div></div><div class="field"><label>Estado del anime</label><select class="library-state-select" onchange="setLibraryStatus('${safeId}',this.value)">${['watching','airing','planned','completed','paused'].map(st=>`<option value="${st}" ${a.status===st?'selected':''}>${labelStatus(st)}</option>`).join('')}</select></div><div class="premium-library-actions"><button onclick="toggleLibraryFavorite('${safeId}');openLibraryDetail('${safeId}')">${a.favorite?'♥ Quitar de favoritos':'♡ Añadir a favoritos'}</button><button onclick="toggleFeaturedAnime('${safeId}');openLibraryDetail('${safeId}')">${(profile.featured||[]).includes(id)?'✦ Quitar de destacados':'✦ Destacar en perfil'}</button><button onclick="editAnimeFromDetail('${safeId}')">✎ Editar datos</button><button onclick="recheckAnimeAiring('${safeId}')">↻ Verificar emisión</button><button onclick="closeModal();replaceAnime('${safeId}')">⇄ Reemplazar en agenda</button><button class="danger" onclick="closeModal();deleteAnime('${safeId}')">Eliminar anime</button></div></section>
  </div>
@@ -1959,6 +1961,37 @@ async function weeklyFindMedia(a){
  return await weeklyMediaById(best.item.id);
 }
 
+function episodeAvailabilityFor(a,proposal=null){
+ const pending=a&&proposal?.animeUpdates?.[a.id]?.episodeAvailability;
+ return pending||window.EpisodeAvailability?.get(a)||{source:'unknown',totalEpisodes:null,airedEpisodes:null,availableEpisodes:null,known:false};
+}
+function canScheduleEpisode(a,episode,proposal=null){
+ const info=episodeAvailabilityFor(a,proposal);
+ return !!(window.EpisodeAvailability&&window.EpisodeAvailability.canSchedule(a,episode,info));
+}
+function episodeAvailabilityMarkup(a){
+ const info=episodeAvailabilityFor(a);
+ const total=info.totalEpisodes==null?'Por confirmar':String(info.totalEpisodes);
+ const aired=info.airedEpisodes==null?'Por confirmar':String(info.airedEpisodes);
+ const available=info.availableEpisodes==null?'Sin datos confirmados':String(info.availableEpisodes);
+ const synced=info.syncedAt?new Date(info.syncedAt).toLocaleString('es-MX'):'Sin sincronización';
+ const source=info.source==='AniList'?'AniList':info.source==='local-completed'?'Progreso local':'AniList pendiente';
+ return `<section class="premium-detail-section episode-availability-section"><div class="premium-section-title"><div><span class="premium-eyebrow">CONTROL DE DISPONIBILIDAD</span><h3>Episodios</h3></div><span class="today-chip">${info.known?'Datos confirmados':'Datos incompletos'}</span></div><div class="premium-info-grid"><div><span>Episodios totales</span><strong>${total}</strong></div><div><span>Ya emitidos</span><strong>${aired}</strong></div><div><span>Disponibles para agenda</span><strong>${available}</strong></div><div><span>Fuente</span><strong>${source}</strong></div></div><p style="color:var(--muted);font-size:11px;margin:10px 0 0">Última consulta: ${synced}. Solo se programan episodios que AniList confirma como emitidos.</p><button class="subtle" type="button" style="margin-top:12px" onclick="refreshAnimeEpisodeAvailability('${esc(a.id)}')">↻ Actualizar datos de AniList</button></section>`;
+}
+async function refreshAnimeEpisodeAvailability(id){
+ const a=anime(id);if(!a)return;
+ try{
+  const media=await weeklyFindMedia(a);
+  if(!media)throw new Error('No se encontró una coincidencia fiable en AniList.');
+  const info=window.EpisodeAvailability.apply(a,media);
+  if(!info)throw new Error('AniList no devolvió información de episodios.');
+  save();openLibraryDetail(id);
+ }catch(error){
+  // Un fallo de red o una coincidencia ambigua nunca sustituye los últimos datos válidos.
+  alert('No se pudo actualizar la disponibilidad desde AniList. Se conservaron los últimos datos válidos.\\n\\n'+(error?.message||'Inténtalo de nuevo.'));
+ }
+}
+
 // Detección multifuente: AniList + Jikan (MAL) + Kitsu.
 // Solo se cambia el estado/día automáticamente si no hay señales fiables contradictorias.
 const AIRING_SOURCE_TIMEOUT=9000;
@@ -2021,6 +2054,9 @@ async function detectAiringForAnime(a){
   (async()=>{try{const media=await weeklyFindMedia(a);if(!media)return {source:'AniList',kind:'unknown',reason:'not-found'};return {source:'AniList',kind:airingStatusKind('AniList',media.status),status:media.status||'',media}}catch(error){return {source:'AniList',kind:'unknown',reason:'unavailable',error:error?.message||String(error)}}})(),
   lookupJikanStatus(a),lookupKitsuStatus(a)
  ]);
+ // La disponibilidad de episodios siempre se calcula exclusivamente con AniList,
+ // incluso si la detección del estado de emisión encuentra señales contradictorias.
+ if(aniResult.media)window.EpisodeAvailability?.apply(a,aniResult.media);
  const results=[aniResult,jikanResult,kitsuResult];
  a.airingLastCheckedAt=checkedAt;
  a.airingVerification={checkedAt,sources:results.map(r=>({source:r.source,kind:r.kind||'unknown',status:r.status||'',reason:r.reason||'',score:r.score??null})),policy:'no-auto-change-on-conflict'};
@@ -2166,39 +2202,40 @@ function moveToOpenDay(proposal, slot, fromDay, capacities, days){
 function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capacities,days){
  proposal.airingInfo=proposal.airingInfo||{};
  proposal.latestAiredById=proposal.latestAiredById||{};
- proposal.airingInfo[id]={latestAired:Math.max(0,Number(latestAired)||0),nextEpisode:Math.max(0,Number(nextEpisode)||0),targetDay:targetDay||''};
- proposal.latestAiredById[id]=Math.max(0,Number(latestAired)||0);
+ const a=anime(id),watched=Math.max(0,Number(a?.watched)||0);
+ const info=episodeAvailabilityFor(a,proposal);
+ const available=info.availableEpisodes==null?Math.max(0,Number(latestAired)||0):Math.min(Math.max(0,Number(latestAired)||0)||Number(info.availableEpisodes),Number(info.availableEpisodes));
+ proposal.airingInfo[id]={latestAired:available,nextEpisode:Math.max(0,Number(nextEpisode)||0),targetDay:targetDay||''};
+ proposal.latestAiredById[id]=available;
  const oldLocations=[];
  for(const day of days){
   const old=proposal.schedule[day]||[];
   old.forEach((slot,index)=>{if(slot?.id===id)oldLocations.push({day,index,slot})});
   proposal.schedule[day]=old.filter(slot=>slot?.id!==id);
  }
+ const validOldLocations=oldLocations.filter(item=>{
+  const number=slotEpisodeNumber(item.slot);
+  return info.availableEpisodes==null||!number||number<=available;
+ });
  const restoreOldLocations=reason=>{
   const restoredDays=new Set();
-  for(const item of oldLocations){
+  for(const item of validOldLocations){
    if(restoredDays.has(item.day))continue;
    restoredDays.add(item.day);
    const slots=proposal.schedule[item.day]||(proposal.schedule[item.day]=[]);
    const occupied=slots.filter(slot=>slot?.id&&anime(slot.id)).length;
    const limit=Math.max(0,Number(capacities[item.day])||0);
-   if(occupied<limit&&!slots.some(slot=>slot?.id===id)){
-    slots.push({...item.slot});
-   }else{
-    proposal.dayConflicts.push({id,title:anime(id)?.title||id,from:item.day,to:item.day,reason:`${reason} El día alcanzó su capacidad (${limit}); no se añadió un slot extra.`});
-   }
+   if(occupied<limit&&!slots.some(slot=>slot?.id===id))slots.push({...item.slot});
+   else proposal.dayConflicts.push({id,title:a?.title||id,from:item.day,to:item.day,reason:`${reason} El día alcanzó su capacidad (${limit}); no se añadió un slot extra.`});
   }
   const remainsScheduled=days.some(day=>(proposal.schedule[day]||[]).some(slot=>slot?.id===id));
   const queued=(proposal.waitlist||[]).some(entry=>entry?.id===id);
-  if(!remainsScheduled&&!queued){
-   proposal.waitlist=proposal.waitlist||[];
-   proposal.waitlist.push({id,reason:'airing-capacity'});
-  }
+  if(!remainsScheduled&&!queued){proposal.waitlist=proposal.waitlist||[];proposal.waitlist.push({id,reason:'episode-not-yet-available'});}
  };
- // Si AniList no confirma el próximo episodio, conserva las asignaciones anteriores
- // únicamente cuando todavía caben en sus días.
- if(!(Number(nextEpisode)>0)){
-  restoreOldLocations('AniList no confirmó el próximo episodio.');
+ // El siguiente episodio anunciado es futuro: el anclaje debe usar el último ya emitido.
+ if(!(Number(nextEpisode)>0)||available<=watched){
+  proposal.airingInfo[id].targetDay='';
+  restoreOldLocations('AniList no confirma episodios nuevos ya emitidos.');
   return;
  }
  const target=days.includes(targetDay)?targetDay:'';
@@ -2206,45 +2243,47 @@ function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capac
  const targetCount=targetSlots.filter(slot=>slot?.id&&anime(slot.id)).length;
  const targetLimit=target?Math.max(0,Number(capacities[target])||0):0;
  if(!target||targetCount>=targetLimit){
+  proposal.airingInfo[id].targetDay='';
   restoreOldLocations(`El día de emisión (${target||'sin confirmar'}) no tiene capacidad.`);
-  proposal.dayConflicts.push({id,title:anime(id)?.title||id,from:oldLocations[0]?.day||'sin asignar',to:target||'sin día',reason:'No se movió el próximo episodio a otro día ni se superó la capacidad configurada.'});
+  proposal.dayConflicts.push({id,title:a?.title||id,from:oldLocations[0]?.day||'sin asignar',to:target||'sin día',reason:'No se movió el episodio emitido a otro día ni se superó la capacidad configurada.'});
   return;
  }
- targetSlots.push({id,ep:`Episodio ${Number(nextEpisode)}`});
+ targetSlots.push({id,ep:`Episodio ${available}`});
  if(oldLocations.length&&oldLocations[0].day!==target){
-  proposal.dayMoves.push({id,title:anime(id)?.title||id,from:oldLocations[0].day,to:target,reason:`Se actualizó el anclaje al episodio ${Number(nextEpisode)} en su día de emisión.`});
+  proposal.dayMoves.push({id,title:a?.title||id,from:oldLocations[0].day,to:target,reason:`Se ancló el último episodio emitido (${available}) al día confirmado por AniList.`});
  }
 }
-function normalizeNonAiringSlots(proposal, sourceIds, days){
+function normalizeNonAiringSlots(proposal,sourceIds,days){
  const unique=[...new Set((sourceIds||[]).filter(id=>id&&!isEmptyAgendaSlot({id})))];
  for(const id of unique){
   const a=anime(id);if(!a||isWeeklyFixedAnime(a)||isSpecialExtra(id))continue;
   const effectiveStatus=proposal.animeUpdates?.[id]?.status||a.status;
   const airingInfo=proposal.airingInfo?.[id];
   if(airingInfo){
-   // Si no hay próximo horario, etiqueta las asignaciones existentes con capítulos ya emitidos.
-   if(!(Number(airingInfo.nextEpisode)>0)){
-    const watched=Math.max(0,Number(a.watched)||0),latest=Math.max(0,Number(airingInfo.latestAired)||0);
-    let ep=watched+1;
-    for(const day of days){for(const slot of proposal.schedule[day]||[]){if(slot?.id!==id)continue;if(ep<=latest)slot.ep=`Episodio ${ep}`;ep++;}}
+   const available=episodeAvailabilityFor(a,proposal).availableEpisodes;
+   for(const day of days){
+    proposal.schedule[day]=(proposal.schedule[day]||[]).filter(slot=>{
+     if(slot?.id!==id)return true;
+     const number=slotEpisodeNumber(slot);
+     return available==null||!number||number<=available;
+    });
    }
    continue;
   }
   if(effectiveStatus==='airing')continue;
   const watched=Math.max(0,Number(a.watched)||0);
-  const total=Math.max(0,Number(proposal.animeUpdates?.[id]?.episodes)||Number(a.episodes)||Number(a.totalEpisodes)||0);
+  const availability=episodeAvailabilityFor(a,proposal);
+  const available=availability.availableEpisodes;
   const locations=[];
   for(const day of days)(proposal.schedule[day]||[]).forEach((slot,index)=>{if(slot?.id===id)locations.push({day,index,slot})});
-  // Un título terminado y ya visto no debe ocupar espacios principales.
-  if(effectiveStatus==='completed'&&(!total||watched>=total)){
+  if(effectiveStatus==='completed'&&available!=null&&watched>=available){
    for(const day of days)proposal.schedule[day]=(proposal.schedule[day]||[]).filter(slot=>slot?.id!==id);
    continue;
   }
   let ep=watched+1;
   for(const item of locations){
-   // Una asignación ya marcada como vista mantiene su número y su marca visual.
    if(proposal.doneEpisodeKeys?.[`${id}|${item.slot.ep||''}`])continue;
-   if(total>0&&ep>total){proposal.schedule[item.day]=proposal.schedule[item.day].filter(slot=>slot!==item.slot);continue;}
+   if(available!=null&&ep>available){proposal.schedule[item.day]=proposal.schedule[item.day].filter(slot=>slot!==item.slot);continue;}
    item.slot.ep=`Episodio ${ep}`;ep++;
   }
  }
@@ -2276,21 +2315,17 @@ function fillEveryAvailableSlot(proposal, sourceIds, behindIds=[]){
  for(let order=0;order<ids.length;order++){
   const id=ids[order],a=anime(id),effectiveStatus=proposal.animeUpdates?.[id]?.status||a?.status;if(!a||isWeeklyFixedAnime(a)||isSpecialExtra(id)||effectiveStatus==='completed'||effectiveStatus==='paused')continue;
   const watched=Math.max(0,Number(a.watched)||0),info=proposal.airingInfo?.[id];
+  const availability=episodeAvailabilityFor(a,proposal),available=availability.availableEpisodes;
   const isConfirmedAiring=!!info;
   const used=new Set();
   for(const day of days)for(const slot of proposal.schedule[day]||[])if(slot?.id===id){const n=slotEpisodeNumber(slot);if(n>0)used.add(n);}
   if(isConfirmedAiring){
-   const last=Math.max(0,Number(info.latestAired)||0);
-   // Solo se programan episodios que AniList confirma como emitidos; el próximo ya queda anclado a su día.
-   for(let ep=watched+1;ep<=last;ep++)if(!used.has(ep))tokens.push({id,a,ep,isAiring:true,order,reason:'Episodio en emisión ya publicado y pendiente de ver'});
-   // El próximo episodio solo se programa desde prepareAiringAnchor en el día AniList.
-   // Nunca convertirlo en un token libre que pueda terminar en otro día.
+   const last=Math.max(0,Math.min(Number(info.latestAired)||0,available==null?0:Number(available)));
+   if(!info.targetDay)continue;
+   for(let ep=watched+1;ep<=last;ep++)if(!used.has(ep))tokens.push({id,a,ep,isAiring:true,order,reason:'Episodio emitido y confirmado por AniList'});
   }else{
-   // Un título cuya fecha de emisión no pudo confirmarse no se usa como si fuera de catálogo.
-   if(effectiveStatus==='airing')continue;
-   const total=Math.max(0,Number(proposal.animeUpdates?.[id]?.episodes)||Number(a.episodes)||Number(a.totalEpisodes)||0);
-   if(total<=0)continue;
-   for(let ep=watched+1;ep<=total;ep++)if(!used.has(ep))tokens.push({id,a,ep,isAiring:false,order,reason:'Capítulo pendiente de anime fuera de emisión'});
+   if(effectiveStatus==='airing'||available==null||available<=0)continue;
+   for(let ep=watched+1;ep<=available;ep++)if(!used.has(ep))tokens.push({id,a,ep,isAiring:false,order,reason:'Capítulo pendiente ya emitido o disponible según AniList'});
   }
  }
  // Motor de prioridad dinámico: primero episodios de emisión ya publicados; después,
@@ -2361,9 +2396,12 @@ function proposalHasCapacity(proposal,day,capacities){return WEEK_DAYS.includes(
 function proposalPlace(proposal,id,day){
  const a=anime(id);if(!a||!WEEK_DAYS.includes(day))return false;
  if(WEEK_DAYS.some(d=>(proposal.schedule[d]||[]).some(slot=>slot?.id===id)))return false;
+ const assigned=WEEK_DAYS.flatMap(d=>(proposal.schedule[d]||[]).filter(slot=>slot?.id===id).map(slot=>slot.ep));
+ const episode=window.EpisodeAvailability?.nextEpisode(a,assigned)||Math.max(0,Number(a.watched)||0)+1;
+ if(!canScheduleEpisode(a,episode,proposal))return false;
  const slots=proposal.schedule[day]||(proposal.schedule[day]=[]);
  const empty=slots.findIndex(slot=>!slot?.id||!anime(slot.id));
- const item={id,ep:a.nextLabel||`Episodio ${(Number(a.watched)||0)+1}`};
+ const item={id,ep:`Episodio ${episode}`};
  if(empty>=0)slots[empty]=item;else slots.push(item);
  return true;
 }
@@ -2378,6 +2416,14 @@ function restoreMissingWeeklyAssignments(proposal,protectedAssignments){
   if(targetDay&&WEEK_DAYS.includes(targetDay)&&(proposal.schedule[targetDay]||[]).some(slot=>slot?.id===item.id))continue;
   if((proposal.schedule[day]||[]).some(slot=>slot?.id===item.id))continue;
   const a=anime(item.id);if(!a)continue;
+  const oldEpisode=slotEpisodeNumber(item.slot),availability=episodeAvailabilityFor(a,proposal);
+  if(oldEpisode&&availability.availableEpisodes!=null&&oldEpisode>availability.availableEpisodes){
+   proposal.waitlist=proposal.waitlist||[];
+   if(!proposal.waitlist.some(entry=>entry?.id===item.id))proposal.waitlist.push({id:item.id,reason:'episode-not-yet-available'});
+   proposal.dayConflicts=proposal.dayConflicts||[];
+   proposal.dayConflicts.push({id:item.id,title:a.title,from:day,to:day,reason:`El episodio ${oldEpisode} todavía no está emitido según AniList; se conserva en espera.`});
+   continue;
+  }
   const slots=proposal.schedule[day]||(proposal.schedule[day]=[]);
   const occupied=slots.filter(slot=>slot?.id&&anime(slot.id)).length;
   const limit=Math.max(0,Number(capacities[day])||0);
@@ -2441,8 +2487,10 @@ function validateWeeklyProposal(proposal,protectedAssignments=[],capacities=getA
    const a=anime(slot.id);
    if(!a)continue;
    const effectiveStatus=proposal.animeUpdates?.[slot.id]?.status||a.status;
-   if(effectiveStatus==='airing'||isWeeklyFixedAnime(a)||isSpecialExtra(slot.id))continue;
    const episode=slotEpisodeNumber(slot);
+   const availability=episodeAvailabilityFor(a,proposal);
+   if(episode&&availability.availableEpisodes!=null&&episode>Number(availability.availableEpisodes))errors.push(`${a.title} tiene ${slot.ep||('Episodio '+episode)}, pero AniList solo confirma ${availability.availableEpisodes} episodios disponibles.`);
+   if(effectiveStatus==='airing'||isWeeklyFixedAnime(a)||isSpecialExtra(slot.id))continue;
    if(!episode)continue;
    const previous=episodeOrderByAnime.get(slot.id);
    if(previous&&episode<=previous.episode){
@@ -2544,7 +2592,9 @@ async function previewWeeklyRenewal(manual=false){
     const media=await weeklyFindMedia(a);
     if(!media){proposal.unmatched.push(a.title);continue;}
     proposal.animeUpdates=proposal.animeUpdates||{};
-    const totalEpisodes=Math.max(0,Number(media.episodes)||0);
+    const episodeInfo=window.EpisodeAvailability.fromAniList(media);
+    proposal.animeUpdates[id]={...(proposal.animeUpdates[id]||{}),episodeAvailability:episodeInfo,episodes:episodeInfo.totalEpisodes||0};
+    const totalEpisodes=Math.max(0,Number(episodeInfo.totalEpisodes)||0);
     if(media.status==='FINISHED'&&a.status!=='completed')proposal.finished.push(a.title);
     if(media.status!=='RELEASING'&&!media.nextAiringEpisode&&!(media.futureSchedule?.nodes||[]).some(n=>Number(n.airingAt)>Math.floor(Date.now()/1000))){
      proposal.animeUpdates[id]={...(proposal.animeUpdates[id]||{}),...(totalEpisodes?{episodes:totalEpisodes}:{}),status:a.status==='airing'?'watching':a.status,airingDay:'',nextLabel:`Episodio ${Math.max(0,Number(a.watched)||0)+1}`,nextAiringAt:0};
@@ -2552,7 +2602,9 @@ async function previewWeeklyRenewal(manual=false){
     }
     const now=Math.floor(Date.now()/1000);
     const allSchedule=[...(media.airedSchedule?.nodes||media.airingSchedule?.nodes||[]),...(media.futureSchedule?.nodes||[]),...(media.nextAiringEpisode?[media.nextAiringEpisode]:[])].filter(n=>Number(n.airingAt)>0&&Number(n.episode)>0).filter((n,i,arr)=>arr.findIndex(x=>Number(x.episode)===Number(n.episode)&&Number(x.airingAt)===Number(n.airingAt))===i);
-    const latestAired=allSchedule.filter(n=>Number(n.airingAt)<=now).reduce((max,n)=>Math.max(max,Number(n.episode)||0),0);
+    const scheduleLatest=allSchedule.filter(n=>Number(n.airingAt)<=now).reduce((max,n)=>Math.max(max,Number(n.episode)||0),0);
+    let latestAired=episodeInfo.availableEpisodes==null?scheduleLatest:Math.max(scheduleLatest,Number(episodeInfo.availableEpisodes)||0);
+    if(totalEpisodes>0)latestAired=Math.min(latestAired,totalEpisodes);
     proposal.latestAiredById[id]=latestAired;
     if(latestAired>Math.max(0,Number(a.watched)||0))proposal.behindAiringIds.push(id);
     const nodes=allSchedule.filter(n=>Number(n.airingAt)>now-3600).sort((x,y)=>Number(x.airingAt)-Number(y.airingAt));
@@ -2605,7 +2657,7 @@ function applyWeeklyRenewal(){
  const integrityErrors=validateWeeklyProposal(p,p.protectedAssignments||[]);
  if(integrityErrors.length){alert('No se puede renovar porque la agenda no pasó la comprobación de integridad. No se modificó ningún dato.\n\n'+integrityErrors.join('\n'));return;}
  if(!confirm(`¿Aplicar la renovación de ${p.weekKey}? El progreso de episodios vistos se conservará.`))return;
- data.schedule=p.schedule;data.waitlist=p.waitlist;data.doneSlots={};for(const [id,update] of Object.entries(p.animeUpdates||{})){const a=anime(id);if(a){if(update.status!==undefined)a.status=update.status;if(update.airingDay!==undefined)a.airingDay=update.airingDay;if(update.airingDetectedAt!==undefined)a.airingDetectedAt=update.airingDetectedAt;if(update.nextLabel!==undefined)a.nextLabel=update.nextLabel;if(Number(update.episodes)>0)a.episodes=Number(update.episodes);if(Number(update.nextAiringAt)>0)a.nextAiringAt=Number(update.nextAiringAt);else if(update.nextAiringAt===0)delete a.nextAiringAt;}}data.weeklyUpdate={lastAppliedWeek:p.weekKey,appliedAt:new Date().toISOString()};
+ data.schedule=p.schedule;data.waitlist=p.waitlist;data.doneSlots={};for(const [id,update] of Object.entries(p.animeUpdates||{})){const a=anime(id);if(a){if(update.episodeAvailability)a.episodeAvailability=update.episodeAvailability;if(update.episodeAvailability)a.episodes=Number(update.episodeAvailability.totalEpisodes)||0;if(update.status!==undefined)a.status=update.status;if(update.airingDay!==undefined)a.airingDay=update.airingDay;if(update.airingDetectedAt!==undefined)a.airingDetectedAt=update.airingDetectedAt;if(update.nextLabel!==undefined)a.nextLabel=update.nextLabel;if(Number(update.episodes)>0)a.episodes=Number(update.episodes);if(Number(update.nextAiringAt)>0)a.nextAiringAt=Number(update.nextAiringAt);else if(update.nextAiringAt===0)delete a.nextAiringAt;}}data.weeklyUpdate={lastAppliedWeek:p.weekKey,appliedAt:new Date().toISOString()};
  // Cualquier anime promovido mantiene su progreso existente; solo se asigna la siguiente etiqueta por defecto.
  save();closeModal();const status=document.getElementById('weeklyRefreshStatus');if(status){status.style.display='block';status.textContent=`Semana ${p.weekKey} renovada. ${p.updates.length} etiquetas actualizadas, ${p.removed.length} espacios liberados y ${p.promoted.length} animes promovidos. El progreso visto se conservó.`}alert(`Renovación aplicada.\nEtiquetas actualizadas: ${p.updates.length}\nEspacios liberados: ${p.removed.length}\nAnimes promovidos: ${p.promoted.length}\nEn espera: ${p.waitlist.length}\n\nTu progreso de episodios vistos se conservó.`);window.__weeklyProposal=null;
 }
@@ -2641,7 +2693,8 @@ async function previewWeeklyReorganization(){
    }
    try{
     const safeMedia=media||{};
-    proposal.animeUpdates[id]={...(proposal.animeUpdates[id]||{}),...(Number(safeMedia.episodes)>0?{episodes:Number(safeMedia.episodes)}:{}),status:a.status==='airing'?'airing':a.status,airingDay:a.airingDay||'',nextLabel:a.nextLabel||`Episodio ${Math.max(0,Number(a.watched)||0)+1}`,nextAiringAt:a.nextAiringAt||0};
+    const episodeInfo=media?window.EpisodeAvailability.fromAniList(safeMedia):window.EpisodeAvailability.fromAniList({status:calendarNext?.status,episodes:calendarNext?.episodes,nextAiringEpisode:calendarNext?{episode:calendarNext.episode,airingAt:calendarNext.airingAt}:null});
+    proposal.animeUpdates[id]={...(proposal.animeUpdates[id]||{}),...(episodeInfo?{episodeAvailability:episodeInfo,episodes:episodeInfo.totalEpisodes||0}:{}),status:a.status==='airing'?'airing':a.status,airingDay:a.airingDay||'',nextLabel:a.nextLabel||`Episodio ${Math.max(0,Number(a.watched)||0)+1}`,nextAiringAt:a.nextAiringAt||0};
     if(safeMedia.status==='FINISHED'&&!calendarNext){proposal.finished.push({id,title:a.title});continue;}
     const now=Math.floor(Date.now()/1000);
     const futureFromDetails=(safeMedia.futureSchedule?.nodes||[]).some(n=>Number(n.airingAt)>now);
@@ -2657,7 +2710,9 @@ async function previewWeeklyReorganization(){
     const allSchedule=[...(safeMedia.airedSchedule?.nodes||safeMedia.airingSchedule?.nodes||[]),...(safeMedia.futureSchedule?.nodes||[]),...(safeMedia.nextAiringEpisode?[safeMedia.nextAiringEpisode]:[])]
       .filter(n=>Number(n?.airingAt)>0&&Number(n?.episode)>0)
       .filter((n,i,arr)=>arr.findIndex(x=>Number(x.episode)===Number(n.episode)&&Number(x.airingAt)===Number(n.airingAt))===i);
-    const latestAired=allSchedule.filter(n=>Number(n.airingAt)<=now).reduce((max,n)=>Math.max(max,Number(n.episode)||0),0);
+    const scheduleLatest=allSchedule.filter(n=>Number(n.airingAt)<=now).reduce((max,n)=>Math.max(max,Number(n.episode)||0),0);
+    let latestAired=episodeInfo?.availableEpisodes==null?scheduleLatest:Math.max(scheduleLatest,Number(episodeInfo.availableEpisodes)||0);
+    if(episodeInfo?.totalEpisodes>0)latestAired=Math.min(latestAired,Number(episodeInfo.totalEpisodes));
     const nodes=allSchedule.filter(n=>Number(n.airingAt)>now-3600).sort((x,y)=>Number(x.airingAt)-Number(y.airingAt));
     const airing=calendarNext||safeMedia.nextAiringEpisode||nodes[0]||null;
     const latestAiredEpisode=media?latestAired:Math.max(0,(Number(calendarNext?.episode)||1)-1);
@@ -3068,6 +3123,9 @@ function fillNewlyOpenedAgendaSlots(daysToFill){
    const usedToday=new Set(slots.map(slot=>slot?.id).filter(Boolean));
    const candidate=candidates.find(a=>{
     if(usedToday.has(a.id))return false;
+    const assignedElsewhere=days.flatMap(d=>(data.schedule[d]||[]).filter(slot=>slot?.id===a.id).map(slot=>slotEpisodeNumber(slot))).filter(n=>n>0);
+    const nextEpisode=window.EpisodeAvailability?.nextEpisode(a,assignedElsewhere)||Math.max(0,Number(a.watched)||0)+1;
+    if(!canScheduleEpisode(a,nextEpisode))return false;
     if(a.status==='airing'&&a.airingDay&&String(a.airingDay).toLocaleLowerCase('es')!==day)return false;
     const total=Math.max(0,Number(a.episodes)||Number(a.totalEpisodes)||0);
     const watched=Math.max(0,Number(a.watched)||0);
@@ -3114,6 +3172,8 @@ function placeInDay(id,day){
  if(!data.schedule[day])data.schedule[day]=[];
  if(isScheduled(id))return false;
  const a=anime(id);if(!a)return false;
+ const nextEpisode=Math.max(0,Number(a.watched)||0)+1;
+ if(!canScheduleEpisode(a,nextEpisode))return false;
  // Nunca exceder la capacidad real del día ni desplazar un anime ocupado.
  if(!hasFreeCapacity(day))return false;
  // Reutiliza primero cualquier slot vacío o huérfano (ID que ya no existe en biblioteca).
@@ -3141,6 +3201,14 @@ function bestDayFor(id){
 function sendToAgenda(id){
  const a=anime(id);if(!a)return;
  if(isScheduled(id)){alert('Este anime ya está en la agenda.');return}
+ const nextEpisode=Math.max(0,Number(a.watched)||0)+1;
+ if(!canScheduleEpisode(a,nextEpisode)){
+  const info=episodeAvailabilityFor(a);
+  queueEntry(id,info.availableEpisodes===0?'awaiting-first-release':'episode-data-unconfirmed');
+  save();switchView('week');
+  alert(info.availableEpisodes===0?'AniList todavía no confirma episodios emitidos para este anime. Permanecerá en espera hasta que se estrene el primero.':'No hay información suficiente de AniList para confirmar que el siguiente episodio ya existe. Se conservó en espera y no se programó.');
+  return;
+ }
  const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
  const airing=aniListConfirmedDay(a);
  const confirmedAiring=!!(airing&&days.includes(airing));
@@ -3193,6 +3261,8 @@ async function addDiscoveredAndSchedule(id){
 
 function waitlistTargetDay(a){
  const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+ const nextEpisode=Math.max(0,Number(a?.watched)||0)+1;
+ if(!canScheduleEpisode(a,nextEpisode))return null;
  const airing=aniListConfirmedDay(a);
  // Una emisión solo tiene prioridad si aparece en el calendario AniList actualizado.
  if(airing&&days.includes(airing))return hasFreeCapacity(airing)?airing:null;
@@ -3257,6 +3327,11 @@ function trackEpisode(key,id,episodeLabel=''){
   save();return;
  }
  const previous=Math.max(0,Number(a.watched)||0);
+ const requestedEpisode=window.EpisodeAvailability?.episodeNumber(episodeLabel)||previous+1;
+ if(!canScheduleEpisode(a,requestedEpisode)){
+  alert('No puedes registrar este episodio todavía: AniList no confirma que ya se haya emitido.');
+  return;
+ }
  const match=String(episodeLabel||'').match(/episodio\s+(\d+)/i);
  const target=match?Number(match[1]):previous+1;
  const applied=Math.max(previous,target);
@@ -3319,16 +3394,39 @@ function openVisualAnimePicker({title='Elegir anime',currentId='',day='',index=0
 }
 function confirmVisualAnimePicker(){const st=window.__visualPickerState;if(!st?.selectedId)return;const id=st.selectedId;if(st.onPick==='replace'){applyVisualReplace(st.replaceId,id);return}if(st.onPick==='fixed'){acceptFixedDraftAnime(st.day,id);return}saveSlot(st.day,st.index,st.kind,id);}
 function editSlot(day,index,kind='main'){const slot=(kind==='main'?data.schedule[day]:[])[index]||{id:'',ep:''};openVisualAnimePicker({title:slot.id?'Cambiar anime':'Elegir anime',currentId:slot.id||'',day,index,kind});}
-function saveSlot(day,index,kind,chosenId){const id=chosenId||document.getElementById('slotAnime')?.value;const ep=(window.__visualPickerState?.ep||'').trim();if(!id)return;if(id==='__new'){closeModal();addAnime({returnSlot:{day,index,kind,ep}});return}if(kind==='main'){
- const previous=data.schedule[day]?.[index]?.id;
- const chosen=anime(id);if(!chosen||fixedAnimeIsAiring(chosen)){alert('No se puede mover un anime que está en emisión.');return;}
- // If the selected title is already in another agenda slot, move it rather than duplicate it.
- for(const otherDay of Object.keys(data.schedule||{})){(data.schedule[otherDay]||[]).forEach((slot,slotIndex)=>{if(slot?.id===id&&!(otherDay===day&&slotIndex===index)){slot.id='';slot.ep='';}});}
- data.schedule[day]=data.schedule[day]||[];data.schedule[day][index]={id,ep:ep||`Episodio ${(Number(chosen.watched)||0)+1}`};
- data.waitlist=(data.waitlist||[]).filter(x=>x.id!==id);
- if(previous&&previous!==id)queueRemovedAgendaAnime(previous,'replaced-from-agenda');
- }promoteWaitingQueue();save();closeModal();}
-
+function saveSlot(day,index,kind,chosenId){
+ const id=chosenId||document.getElementById('slotAnime')?.value;
+ const ep=(window.__visualPickerState?.ep||'').trim();
+ if(!id)return;
+ if(id==='__new'){closeModal();addAnime({returnSlot:{day,index,kind,ep}});return}
+ if(kind==='main'){
+  const previous=data.schedule[day]?.[index]?.id;
+  const chosen=anime(id);
+  if(!chosen||fixedAnimeIsAiring(chosen)){alert('No se puede mover un anime que está en emisión.');return;}
+  let existingAssignment=null;
+  for(const otherDay of Object.keys(data.schedule||{})){
+   (data.schedule[otherDay]||[]).forEach((slot,slotIndex)=>{
+    if(slot?.id===id&&!(otherDay===day&&slotIndex===index)&&!existingAssignment)existingAssignment={day:otherDay,index:slotIndex,slot};
+   });
+  }
+  const requestedEpisode=window.EpisodeAvailability?.episodeNumber(ep)||window.EpisodeAvailability?.episodeNumber(existingAssignment?.slot?.ep)||Math.max(0,Number(chosen.watched)||0)+1;
+  const availability=episodeAvailabilityFor(chosen);
+  if(!canScheduleEpisode(chosen,requestedEpisode)&&!(existingAssignment&&!availability.known)){
+   alert(availability.availableEpisodes===0?'AniList todavía no confirma episodios emitidos para este anime.':'No se puede programar ese episodio porque AniList no confirma que ya esté disponible.');
+   return;
+  }
+  for(const otherDay of Object.keys(data.schedule||{})){
+   (data.schedule[otherDay]||[]).forEach((slot,slotIndex)=>{
+    if(slot?.id===id&&!(otherDay===day&&slotIndex===index)){slot.id='';slot.ep='';}
+   });
+  }
+  data.schedule[day]=data.schedule[day]||[];
+  data.schedule[day][index]={id,ep:`Episodio ${requestedEpisode}`};
+  data.waitlist=(data.waitlist||[]).filter(x=>x.id!==id);
+  if(previous&&previous!==id)queueRemovedAgendaAnime(previous,'replaced-from-agenda');
+ }
+ promoteWaitingQueue();save();closeModal();
+}
 function addSlot(day){const empty=firstEmptySlotIndex(day);if(empty>=0){editSlot(day,empty);return}if(!hasFreeCapacity(day)){alert('Este día ya tiene ocupados sus espacios principales. Envía un anime a la lista de espera o libera un espacio.');return}data.schedule[day].push({id:'',ep:''});save();editSlot(day,data.schedule[day].length-1)}
 function editAnime(id){
  const a=anime(id);if(!a)return;
@@ -3803,7 +3901,9 @@ function fixedAnimeIsAiring(a){
 function fixedAnimeEligible(a){
  if(!a||fixedAnimeIsAiring(a))return false;
  const waiting=(data.waitlist||[]).some(entry=>entry.id===a.id);
- return waiting||isScheduled(a.id);
+ const assigned=Object.values(data.schedule||{}).flat().filter(slot=>slot?.id===a.id).map(slot=>slot.ep);
+ const next=window.EpisodeAvailability?.nextEpisode(a,assigned)||Math.max(0,Number(a.watched)||0)+1;
+ return (waiting||isScheduled(a.id))&&canScheduleEpisode(a,next);
 }
 function fixedExtrasConfigMarkup(){
  const draft=fixedExtrasDraft||{items:fixed.map(x=>({...x,day:String(x.day).toLowerCase()})),limits:{...fixedLimits}};
