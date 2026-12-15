@@ -131,8 +131,17 @@ public final class UpdateCheckWorker extends Worker {
                 return Result.success();
             }
 
-            long publishedCode = androidInfo.optLong("versionCode", root.optLong("versionCode", 0L));
-            if (publishedCode <= 0L) return Result.success();
+            String version = root.optString("version", "").trim();
+            String apkUrl = androidInfo.optString("apkUrl", "").trim();
+            String sha256 = androidInfo.optString("sha256", "").trim();
+            long publishedCode = androidInfo.optLong("versionCode", 0L);
+            if (!version.matches("\\d+\\.\\d+\\.\\d+") || publishedCode <= 0L ||
+                    !sha256.matches("(?i)[a-f0-9]{64}") ||
+                    !apkUrl.startsWith("https://github.com/") ||
+                    !apkUrl.contains("/releases/download/") ||
+                    !apkUrl.toLowerCase().endsWith(".apk")) {
+                return Result.success();
+            }
 
             PackageInfo installed = context.getPackageManager()
                     .getPackageInfo(context.getPackageName(), 0);
@@ -174,7 +183,6 @@ public final class UpdateCheckWorker extends Worker {
                             (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0)
             );
 
-            String version = root.optString("version", "nueva");
             NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle("Nueva actualización disponible")
