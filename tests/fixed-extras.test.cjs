@@ -80,4 +80,26 @@ assert.equal(data.schedule.martes[0].id, 'scheduled', 'El anime elegido debe ocu
 assert.equal(data.schedule.lunes[1].id, 'airing', 'El anime en emisión debe permanecer intacto');
 assert.ok(data.waitlist.some(x=>x.id==='old'), 'El anime reemplazado debe conservarse en espera');
 
+
+ // Daily cap changes must update the add control immediately.
+ let addButton={disabled:true,textContent:''};
+ dom.set('fixedAdd-lunes',addButton);
+ context.fixedExtrasDraft={items:[{day:'lunes',id:'queued'}],limits:Object.fromEntries(days.map(day=>[day,1]))};
+ run('updateFixedDraftLimit("lunes",2)');
+ assert.equal(addButton.disabled,false,'Aumentar el límite debe habilitar inmediatamente otro extra');
+ assert.equal(addButton.textContent,'＋ Añadir anime (1/2)','El contador debe actualizarse al escribir');
+ run('updateFixedDraftLimit("lunes",1)');
+ assert.equal(addButton.disabled,true,'Reducir el límite al total actual debe deshabilitar añadir');
+
+ // Confirming an extra must keep the config modal open and preserve the draft.
+ let closeCount=0, modalCount=0;
+ context.closeModal=()=>{closeCount++;};
+ context.modal=()=>{modalCount++;};
+ context.fixedExtrasDraft={items:[],limits:Object.fromEntries(days.map(day=>[day,2]))};
+ run('acceptFixedDraftAnime("lunes","queued")');
+ assert.equal(context.fixedExtrasDraft.items.length,1,'La elección confirmada debe añadirse al borrador');
+ assert.equal(context.fixedExtrasDraft.items[0].id,'queued','Debe guardarse el anime elegido');
+ assert.equal(closeCount,0,'Confirmar no debe cerrar el modal ni retroceder el historial');
+ assert.equal(modalCount,1,'La configuración debe volver a mostrarse directamente');
+
 console.log('OK: extras fijos, elegibilidad visual y cambio de anime sin duplicados.');
