@@ -40,7 +40,7 @@ const context = {
   document: {getElementById: () => null}
 };
 vm.createContext(context);
-context.slotEpisodeNumber = slot => { const m=String(slot?.ep||'').match(/episodio\\s+(\\d+)/i); return m?Number(m[1]):0; };
+context.slotEpisodeNumber = slot => Number(String(slot?.ep||'').match(/[0-9]+/)?.[0]||0);
 vm.runInContext(metadataCode + '\n' + helperCode + '\n' + anchorCode + '\n' + scheduledCode + '\n' + applyCode, context);
 const run = (code) => vm.runInContext(code, context);
 const days = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
