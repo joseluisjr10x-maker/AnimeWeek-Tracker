@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-// Regression coverage for the first Android system-back navigation fix.
+// Regression coverage for Android system-back navigation and isolated development builds.
 
 const html = fs.readFileSync('web/index.html', 'utf8');
 const java = fs.readFileSync('android/app/src/main/java/com/animeweek/tracker/MainActivity.java', 'utf8');
