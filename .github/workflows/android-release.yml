@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version name to build (for example 95.30.2)
+        description: Version name to build (for example 95.31.0)
         required: true
-        default: '95.30.2'
+        default: '95.31.0'
         type: string
       publish_release:
         description: Publish this verified APK as an official GitHub Release and activate latest.json
@@ -212,7 +212,7 @@ jobs:
             'channel': 'stable',
             'publishedAt': __import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat(),
             'releaseName': 'AnimeWeek Tracker ' + version,
-            'releaseNotes': 'Mini actualización: ajustes visuales de Agenda, controles reorganizados y avisos informativos ocultos. Incluye APK Android verificada y firmada.',
+            'releaseNotes': 'Build 57: estabilización de agenda, disponibilidad de episodios confirmada por AniList, protección de respaldos y validación de metadatos del APK.',
             'releaseUrl': os.environ['RELEASE_URL'],
             'minimumSupportedVersion': '95.28.0',
             'web': {'enabled': False, 'version': version, 'url': '', 'sha256': ''},
