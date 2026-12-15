@@ -54,7 +54,7 @@ const context = {
 vm.createContext(context);
 vm.runInContext(
   between('function fixedAnimeIsAiring(a){','// Restore fixed extras and per-day caps') +
-  between('function visualPickerCandidates(mode=\'agenda\'){','function visualPickerCard(a,selectedId){') +
+  between('function visualPickerCandidates(mode=\\'agenda\\'){','function visualPickerCard(a,selectedId){') +
   between('function saveSlot(day,index,kind,chosenId){','function addSlot(day){'),
   context
 );
@@ -80,38 +80,40 @@ assert.equal(data.schedule.martes[0].id, 'scheduled', 'El anime elegido debe ocu
 assert.equal(data.schedule.lunes[1].id, 'airing', 'El anime en emisión debe permanecer intacto');
 assert.ok(data.waitlist.some(x=>x.id==='old'), 'El anime reemplazado debe conservarse en espera');
 
+// Daily cap changes must update the add control immediately.
+let addButton={disabled:true,textContent:''};
+dom.set('fixedAdd-lunes',addButton);
+context.fixedExtrasDraft={items:[{day:'lunes',id:'queued'}],limits:Object.fromEntries(days.map(day=>[day,1]))};
+run('updateFixedDraftLimit("lunes",2)');
+assert.equal(addButton.disabled,false,'Aumentar el límite debe habilitar inmediatamente otro extra');
+assert.equal(addButton.textContent,'＋ Añadir anime (1/2)','El contador debe actualizarse al escribir');
+run('updateFixedDraftLimit("lunes",1)');
+assert.equal(addButton.disabled,true,'Reducir el límite al total actual debe deshabilitar añadir');
 
- // Daily cap changes must update the add control immediately.
- let addButton={disabled:true,textContent:''};
- dom.set('fixedAdd-lunes',addButton);
- context.fixedExtrasDraft={items:[{day:'lunes',id:'queued'}],limits:Object.fromEntries(days.map(day=>[day,1]))};
- run('updateFixedDraftLimit("lunes",2)');
- assert.equal(addButton.disabled,false,'Aumentar el límite debe habilitar inmediatamente otro extra');
- assert.equal(addButton.textContent,'＋ Añadir anime (1/2)','El contador debe actualizarse al escribir');
- run('updateFixedDraftLimit("lunes",1)');
- assert.equal(addButton.disabled,true,'Reducir el límite al total actual debe deshabilitar añadir');
+// Confirming an extra must keep the config modal open and preserve the draft.
+let closeCount=0, modalCount=0;
+context.closeModal=()=>{closeCount++;};
+context.modal=()=>{modalCount++;};
+context.fixedExtrasDraft={items:[],limits:Object.fromEntries(days.map(day=>[day,2]))};
+run('acceptFixedDraftAnime("lunes","queued")');
+assert.equal(context.fixedExtrasDraft.items.length,1,'La elección confirmada debe añadirse al borrador');
+assert.equal(context.fixedExtrasDraft.items[0].id,'queued','Debe guardarse el anime elegido');
+assert.equal(closeCount,0,'Confirmar no debe cerrar el modal ni retroceder el historial');
+assert.equal(modalCount,1,'La configuración debe volver a mostrarse directamente');
 
- // Confirming an extra must keep the config modal open and preserve the draft.
- let closeCount=0, modalCount=0;
- context.closeModal=()=>{closeCount++;};
- context.modal=()=>{modalCount++;};
- context.fixedExtrasDraft={items:[],limits:Object.fromEntries(days.map(day=>[day,2]))};
- run('acceptFixedDraftAnime("lunes","queued")');
- assert.equal(context.fixedExtrasDraft.items.length,1,'La elección confirmada debe añadirse al borrador');
- assert.equal(context.fixedExtrasDraft.items[0].id,'queued','Debe guardarse el anime elegido');
- assert.equal(closeCount,0,'Confirmar no debe cerrar el modal ni retroceder el historial');
- assert.equal(modalCount,1,'La configuración debe volver a mostrarse directamente');
-
- // Home daily plan must show all configured fixed extras for the selected day.
- context.fixed=[
+// Home daily plan must retain main agenda entries and include all configured fixed extras for that day.
+context.fixed=[
   {day:'lunes',id:'scheduled',ep:'Episodio 5'},
   {day:'lunes',id:'queued',ep:'Episodio 3'},
   {day:'martes',id:'airing',ep:'Episodio 2'}
- ];
- context.getTodayName=()=> 'lunes';
- vm.runInContext(between('function getTodayPlanItems(day=getTodayName()){','function renderHome(){'),context);
- const todayPlan=run('getTodayPlanItems("lunes")');
- assert.deepEqual(Array.from(todayPlan.map(x=>x.id)),['scheduled','queued'],'El plan de hoy debe incluir todos los extras fijos configurados ese día');
- assert.ok(todayPlan.every(x=>x.kind==='fixed'&&x.label==='Extra fijo'),'Los extras deben identificarse como extras fijos');
- assert.equal(run('getTodayPlanItems("martes").length'),1,'Solo deben aparecer extras del día actual');
+];
+context.getTodayName=()=> 'lunes';
+vm.runInContext(between('function getTodayPlanItems(day=getTodayName()){','function renderHome(){'),context);
+const todayPlan=run('getTodayPlanItems("lunes")');
+const todayFixed=todayPlan.filter(x=>x.kind==='fixed');
+assert.deepEqual(Array.from(todayFixed.map(x=>x.id)),['scheduled','queued'],'El plan de hoy debe incluir todos los extras fijos configurados ese día');
+assert.ok(todayFixed.every(x=>x.label==='Extra fijo'),'Los extras deben identificarse como extras fijos');
+assert.equal(todayPlan.filter(x=>x.kind==='main').length,2,'El plan debe conservar los espacios normales de agenda');
+const tuesdayPlan=run('getTodayPlanItems("martes")');
+assert.deepEqual(Array.from(tuesdayPlan.filter(x=>x.kind==='fixed').map(x=>x.id)),['airing'],'Solo deben aparecer extras fijos del día solicitado');
 console.log('OK: extras fijos, elegibilidad visual y cambio de anime sin duplicados.');
