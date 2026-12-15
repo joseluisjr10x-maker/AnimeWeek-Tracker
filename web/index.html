@@ -1459,7 +1459,7 @@ function openLibraryDetail(id){
   <div class="premium-detail-top"><button class="premium-detail-close" onclick="closeModal()" aria-label="Cerrar ficha">✕</button></div>
   <div class="premium-detail-poster-wrap" aria-hidden="true">${cover}</div>
   <div class="premium-detail-heading"><div class="premium-title-art">${(a.logoUrl||a.logo||a.titleLogo)?`<img class="premium-anime-logo" src="${esc(a.logoUrl||a.logo||a.titleLogo)}" alt="Logotipo de ${esc(a.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><h2 style="display:none">${esc(a.title)}</h2>`:`<h2>${esc(a.title)}</h2>`}</div><p>${a.airingDay?'◷ Emisión: '+esc(a.airingDay):'Anime · Seguimiento personal'}</p>
-   <div class="premium-detail-tags"><span>${esc(a.type||'Anime')}</span>${a.year?`<span>${esc(a.year)}</span>`:''}${total?`<span>${total} episodios</span>`:''}</div>
+   <div class="premium-detail-tags"><span>${esc(a.type||'Anime')}</span>${a.year?`<span>${esc(a.year)}</span>`:''}${total?`<span>${total} episodios</span>`:''}</div><div class="premium-detail-episode-meta" style="margin-top:9px;padding:9px 12px;border:1px solid #ffffff24;border-radius:11px;background:#101522bb;color:#d8e7f5;font-size:12px;font-weight:700">${esc(episodeAvailabilityLabel(a))}</div>
   </div>
   <div class="premium-detail-quickstats"><div><strong>${watched}${total?`<small>/${total}</small>`:''}</strong><span>Vistos</span></div><div><strong>${Number(a.personalScore??a.score)>0?'★ '+esc(a.personalScore??a.score):'—'}</strong><span>Tu puntuación</span></div><div><strong>${inAgenda?'✓':inQueue?'Ⅱ':'＋'}</strong><span>${inAgenda?'En agenda':inQueue?'En espera':'Sin programar'}</span></div></div>
  </div>
@@ -2533,9 +2533,23 @@ function applyWeeklyRenewal(){
  const integrityErrors=validateWeeklyProposal(p,p.protectedAssignments||[]);
  if(integrityErrors.length){alert('No se puede renovar porque la agenda no pasó la comprobación de integridad. No se modificó ningún dato.\n\n'+integrityErrors.join('\n'));return;}
  if(!confirm(`¿Aplicar la renovación de ${p.weekKey}? El progreso de episodios vistos se conservará.`))return;
- data.schedule=p.schedule;data.waitlist=p.waitlist;data.doneSlots={};for(const [id,update] of Object.entries(p.animeUpdates||{})){const a=anime(id);if(a){if(update.status!==undefined)a.status=update.status;if(update.airingDay!==undefined)a.airingDay=update.airingDay;if(update.airingDetectedAt!==undefined)a.airingDetectedAt=update.airingDetectedAt;if(update.nextLabel!==undefined)a.nextLabel=update.nextLabel;if(Number(update.episodes)>0)a.episodes=Number(update.episodes);if(Number(update.nextAiringAt)>0)a.nextAiringAt=Number(update.nextAiringAt);else if(update.nextAiringAt===0)delete a.nextAiringAt;}}data.weeklyUpdate={lastAppliedWeek:p.weekKey,appliedAt:new Date().toISOString()};
- // Cualquier anime promovido mantiene su progreso existente; solo se asigna la siguiente etiqueta por defecto.
- save();closeModal();const status=document.getElementById('weeklyRefreshStatus');if(status){status.style.display='block';status.textContent=`Semana ${p.weekKey} renovada. ${p.updates.length} etiquetas actualizadas, ${p.removed.length} espacios liberados y ${p.promoted.length} animes promovidos. El progreso visto se conservó.`}alert(`Renovación aplicada.\nEtiquetas actualizadas: ${p.updates.length}\nEspacios liberados: ${p.removed.length}\nAnimes promovidos: ${p.promoted.length}\nEn espera: ${p.waitlist.length}\n\nTu progreso de episodios vistos se conservó.`);window.__weeklyProposal=null;
+ data.schedule=p.schedule;data.waitlist=p.waitlist;data.doneSlots={};
+ for(const [id,update] of Object.entries(p.animeUpdates||{})){const a=anime(id);if(a){
+  if(update.status!==undefined)a.status=update.status;
+  if(update.airingDay!==undefined)a.airingDay=update.airingDay;
+  if(update.airingDetectedAt!==undefined)a.airingDetectedAt=update.airingDetectedAt;
+  if(update.nextLabel!==undefined)a.nextLabel=update.nextLabel;
+  if(update.totalEpisodesKnown!==undefined){a.totalEpisodesKnown=!!update.totalEpisodesKnown;a.episodes=Number(update.episodes)||0;a.totalEpisodes=a.episodes;}
+  if(update.airedEpisodesKnown!==undefined){a.airedEpisodesKnown=!!update.airedEpisodesKnown;a.airedEpisodes=Math.max(0,Number(update.airedEpisodes)||0);}
+  if(update.anilistStatus!==undefined)a.anilistStatus=update.anilistStatus;
+  if(update.episodeMetadataCheckedAt!==undefined)a.episodeMetadataCheckedAt=update.episodeMetadataCheckedAt;
+  if(update.episodeMetadataSource!==undefined)a.episodeMetadataSource=update.episodeMetadataSource;
+  if(Number(update.nextAiringAt)>0)a.nextAiringAt=Number(update.nextAiringAt);else if(update.nextAiringAt===0)delete a.nextAiringAt;
+ }}
+ data.weeklyUpdate={lastAppliedWeek:p.weekKey,appliedAt:new Date().toISOString()};
+ save();closeModal();const status=document.getElementById('weeklyRefreshStatus');
+ if(status){status.style.display='block';status.textContent=`Semana ${p.weekKey} renovada. ${p.updates.length} etiquetas actualizadas, ${p.removed.length} espacios liberados y ${p.promoted.length} animes promovidos. El progreso visto se conservó.`}
+ alert(`Renovación aplicada.\nEtiquetas actualizadas: ${p.updates.length}\nEspacios liberados: ${p.removed.length}\nAnimes promovidos: ${p.promoted.length}\nEn espera: ${p.waitlist.length}\n\nTu progreso de episodios vistos se conservó.`);window.__weeklyProposal=null;
 }
 // Reorganización manual de la semana ACTUAL. No libera espacios vistos, no promueve la lista de espera
 // y no modifica el marcador de semana renovada. Solo propone cambios con horario futuro confirmado.
@@ -3092,7 +3106,7 @@ async function addDiscoveredAndSchedule(id){
   else{a.coverSource='AniList';a.coverSourceId=String(item.id);a.coverMatchTitle=title;a.seasonYear=discoverYear(item)||a.seasonYear||0;a.format=item.format||a.format||'';a.episodes=Number(item.episodes)||a.episodes||0;if(cover&&!a.cover)a.cover=cover}
   const menu=document.getElementById('discoverAddMenu-'+id);if(menu)menu.classList.add('hidden');
   const statusEl=document.getElementById('discoverStatus');
-  if(statusEl)statusEl.textContent='Contrastando AniList, Jikan y Kitsu… (máximo 9 segundos por fuente)';
+  if(statusEl)statusEl.textContent='Consultando AniList: total, episodios emitidos y próximo estreno…';
   let detection={detected:false,reason:'timeout'};
   // En Android WebView una petición de AniList puede quedarse pendiente indefinidamente.
   // El límite garantiza que el flujo continúe y el anime llegue a la agenda.
