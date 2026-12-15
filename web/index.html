@@ -3755,7 +3755,7 @@ function fixedExtrasConfigMarkup(){
   }).join('');
   const limit=Math.max(0,Math.min(12,Number(draft.limits[day])||0));
   const full=items.length>=limit;
-  return `<div class="fixed-config-day"><div class="fixed-config-day-head"><strong>${day[0].toUpperCase()+day.slice(1)}</strong><label>Máximo <input type="number" min="0" max="12" id="fixedLimit-${day}" value="${limit}" onchange="updateFixedDraftLimit('${day}',this.value)"></label></div><div class="fixed-config-posters">${cards||'<span class="fixed-config-empty">Sin extras asignados</span>'}</div><button type="button" class="subtle fixed-config-add" onclick="addFixedDraftAnime('${day}')" ${full?'disabled':''}>＋ Añadir anime (${items.length}/${limit})</button></div>`;
+  return `<div class="fixed-config-day"><div class="fixed-config-day-head"><strong>${day[0].toUpperCase()+day.slice(1)}</strong><label>Máximo <input type="number" min="0" max="12" id="fixedLimit-${day}" value="${limit}" oninput="updateFixedDraftLimit('${day}',this.value)"></label></div><div class="fixed-config-posters">${cards||'<span class="fixed-config-empty">Sin extras asignados</span>'}</div><button type="button" id="fixedAdd-${day}" class="subtle fixed-config-add" onclick="addFixedDraftAnime('${day}')" ${full?'disabled':''}>＋ Añadir anime (${items.length}/${limit})</button></div>`;
  }).join('');
  return `<h2>Configurar extras fijos</h2><p class="visual-picker-intro">Define cuántos extras permites cada día y elige sus portadas. Solo puedes seleccionar animes en espera o asignados a la agenda que no estén en emisión. Abrir esta configuración no modifica ni guarda tus asignaciones.</p><div class="fixed-config-list">${rows}</div><div class="modal-actions"><button class="subtle" onclick="closeModal()">Cancelar</button><button class="primary" onclick="saveFixedExtrasConfig()">Guardar extras</button></div>`;
 }
@@ -3767,7 +3767,14 @@ function configureFixedExtras(){
 function refreshFixedExtrasConfig(){if(fixedExtrasDraft)modal(fixedExtrasConfigMarkup(),'fixed-extras-config-modal');}
 function updateFixedDraftLimit(day,value){
  if(!fixedExtrasDraft)return;
- fixedExtrasDraft.limits[day]=Math.max(0,Math.min(12,Number(value)||0));
+ const limit=Math.max(0,Math.min(12,Number(value)||0));
+ fixedExtrasDraft.limits[day]=limit;
+ const count=fixedExtrasDraft.items.filter(x=>x.day===day).length;
+ const addButton=document.getElementById('fixedAdd-'+day);
+ if(addButton){
+  addButton.disabled=count>=limit;
+  addButton.textContent='＋ Añadir anime ('+count+'/'+limit+')';
+ }
 }
 function removeFixedDraftAnime(day,id){
  if(!fixedExtrasDraft)return;
@@ -3785,13 +3792,13 @@ function acceptFixedDraftAnime(day,id){
  if(!fixedExtrasDraft||!FIXED_DAYS.includes(day))return;
  const a=anime(id);
  if(!fixedAnimeEligible(a)){alert('Solo puedes elegir animes en espera o asignados a la agenda que no estén en emisión.');return;}
- const limit=Math.max(0,Math.min(12,Number(document.getElementById('fixedLimit-'+day)?.value??fixedExtrasDraft.limits[day])||0));
- fixedExtrasDraft.limits[day]=limit;
+ const limit=Math.max(0,Math.min(12,Number(fixedExtrasDraft.limits[day])||0));
  const items=fixedExtrasDraft.items.filter(x=>x.day===day);
+ if(items.some(x=>x.id===id)){refreshFixedExtrasConfig();return;}
  if(items.length>=limit){alert('Ya alcanzaste el límite de extras para este día.');return;}
- if(items.some(x=>x.id===id)){closeModal();refreshFixedExtrasConfig();return;}
  fixedExtrasDraft.items.push({day,id,ep:`Episodio ${(Number(a.watched)||0)+1}`});
- closeModal();refreshFixedExtrasConfig();
+ // Replace the picker directly; do not close the modal or pop browser history.
+ refreshFixedExtrasConfig();
 }
 function saveFixedExtrasConfig(){
  if(!fixedExtrasDraft)return;
