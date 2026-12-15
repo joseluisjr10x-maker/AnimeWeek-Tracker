@@ -2358,34 +2358,44 @@ function proposalPlace(proposal,id,day){
 function restoreMissingWeeklyAssignments(proposal,protectedAssignments){
  proposal.restoredAssignments=proposal.restoredAssignments||[];
  for(const item of (protectedAssignments||[])){
-  const exists=WEEK_DAYS.some(day=>(proposal.schedule[day]||[]).some(slot=>slot?.id===item.id));
+  // La protección es por día, no solo por anime: conservar el título en otro día
+  // no compensa que desaparezca del domingo (o de cualquier día previamente asignado).
+  const day=WEEK_DAYS.includes(item.day)?item.day:'lunes';
+  const exists=(proposal.schedule[day]||[]).some(slot=>slot?.id===item.id);
   if(exists)continue;
   const a=anime(item.id);if(!a)continue;
-  const day=WEEK_DAYS.includes(item.day)?item.day:'lunes';
   const slots=proposal.schedule[day]||(proposal.schedule[day]=[]);
-  // No se descarta una asignación previa por capacidad: preservar datos existentes
-  // tiene prioridad sobre el límite si el calendario ya venía inconsistente.
+  // La integridad de asignaciones existentes tiene prioridad sobre la capacidad.
   const emptyIndex=slots.findIndex(slot=>!slot?.id||!anime(slot.id));
   if(emptyIndex>=0)slots[emptyIndex]={...item.slot};else slots.push({...item.slot});
-  proposal.restoredAssignments.push({id:item.id,title:a.title,day,reason:'Se restauró una asignación previa para evitar que el anime quedara sin día.'});
+  proposal.restoredAssignments.push({id:item.id,title:a.title,day,reason:'Se restauró la asignación del día original para evitar que el anime desapareciera de ese día.'});
  }
+}
+function proposalConfirmedAiringDay(proposal,a){
+ const info=proposal.airingInfo?.[a.id];
+ if(info?.targetDay&&WEEK_DAYS.includes(info.targetDay))return info.targetDay;
+ const update=proposal.animeUpdates?.[a.id];
+ if(update?.airingDay&&WEEK_DAYS.includes(update.airingDay)&&update.status==='airing')return update.airingDay;
+ return aniListConfirmedDay(a);
 }
 function promoteWaitlistIntoProposal(proposal,queuedEntries,capacities){
  const days=WEEK_DAYS,ranked=[],seenQueue=new Set(),remaining=[];
  for(const [index,entry] of (queuedEntries||[]).entries()){
   const id=entry?.id;if(!id||seenQueue.has(id))continue;seenQueue.add(id);
   const a=anime(id);if(!a)continue;
-  ranked.push({entry,index,a,airingDay:aniListConfirmedDay(a)});
+  ranked.push({entry,index,a,airingDay:proposalConfirmedAiringDay(proposal,a),effectiveStatus:proposal.animeUpdates?.[id]?.status||a.status});
  }
+ // Primero todas las emisiones confirmadas por AniList, manteniendo el orden original
+ // dentro de cada grupo. Después, los títulos normales de la lista de espera.
  ranked.sort((x,y)=>(x.airingDay?0:1)-(y.airingDay?0:1)||x.index-y.index);
  proposal.promoted=[];
  for(const item of ranked){
-  const {entry,a,airingDay}=item;
+  const {entry,a,airingDay,effectiveStatus}=item;
   const alreadyScheduled=days.some(day=>(proposal.schedule[day]||[]).some(slot=>slot?.id===a.id));
   if(alreadyScheduled)continue;
   let target=null;
   if(airingDay){if(proposalHasCapacity(proposal,airingDay,capacities))target=airingDay;}
-  else if(a.status!=='airing'){
+  else if(effectiveStatus!=='airing'){
    const open=days.filter(day=>proposalHasCapacity(proposal,day,capacities));
    open.sort((x,y)=>proposalOccupiedCount(proposal.schedule,x)-proposalOccupiedCount(proposal.schedule,y)||days.indexOf(x)-days.indexOf(y));
    target=open[0]||null;
@@ -2409,7 +2419,10 @@ function validateWeeklyProposal(proposal,protectedAssignments=[]){
    daySeen.add(slot.id);
   }
  }
- for(const item of protectedAssignments){if(!scheduled.has(item.id))errors.push(`${anime(item.id)?.title||item.id} quedó sin asignación semanal.`);}
+ for(const item of protectedAssignments){
+  const remainsOnOriginalDay=(proposal?.schedule?.[item.day]||[]).some(slot=>slot?.id===item.id);
+  if(!remainsOnOriginalDay)errors.push(`${anime(item.id)?.title||item.id} perdió su asignación del ${item.day}.`);
+ }
  for(const entry of proposal?.waitlist||[]){
   const id=entry?.id;if(!id)continue;
   if(queueSeen.has(id))errors.push(`La lista de espera contiene duplicado: ${anime(id)?.title||id}.`);
@@ -2419,13 +2432,17 @@ function validateWeeklyProposal(proposal,protectedAssignments=[]){
  return errors;
 }
 function makeWeeklyProposal(){
- const schedule=structuredClone(data.schedule||{}),done=data.doneSlots||{},removed=[],protectedAssignments=[],protectedIds=new Set();
+ const schedule=structuredClone(data.schedule||{}),done=data.doneSlots||{},removed=[],protectedAssignments=[],protectedDayIds=new Set();
  for(const day of WEEK_DAYS){
   const arr=schedule[day]||[];
   schedule[day]=arr.filter((slot,index)=>{
    const key=`main-${day}-${index}`;
    if(done[key]){removed.push({id:slot?.id||'',day,ep:slot?.ep||''});return false;}
-   if(slot?.id&&anime(slot.id)&&!protectedIds.has(slot.id)){protectedIds.add(slot.id);protectedAssignments.push({id:slot.id,day,slot:{...slot}});}
+   const protectionKey=slot?.id?`${day}|${slot.id}`:'';
+   if(slot?.id&&anime(slot.id)&&!protectedDayIds.has(protectionKey)){
+    protectedDayIds.add(protectionKey);
+    protectedAssignments.push({id:slot.id,day,slot:{...slot}});
+   }
    return true;
   });
  }
