@@ -1183,7 +1183,7 @@ const initialAnime=[
 ];
 const defaultSchedule={lunes:[{id:'witch',ep:'Episodio 2'},{id:'grand-blue',ep:'Episodio 4'},{id:'nukitashi',ep:'Episodio 2'}],martes:[{id:'cold-sato',ep:'Episodio 2'},{id:'zoku',ep:'Episodio 2'},{id:'tougen',ep:'Episodio 11'}],miércoles:[{id:'detective-dead',ep:'Episodio 2'},{id:'blue-box',ep:'Episodio 2'},{id:'grand-blue',ep:'Episodio 5'}],jueves:[{id:'ranma',ep:'Episodio 1'},{id:'nukitashi',ep:'Episodio 3'},{id:'tougen',ep:'Siguiente episodio de avance'}],viernes:[{id:'apothecary',ep:'Episodio 3'},{id:'firefly-wedding',ep:'Episodio 2 (si está disponible)'},{id:'ranma',ep:'Siguiente episodio disponible'}],sábado:[{id:'student-council',ep:'Episodio 3'},{id:'ranma',ep:'Siguiente episodio disponible'},{id:'tougen',ep:'Siguiente episodio de avance'},{id:'grand-blue',ep:'Siguiente episodio de avance'},{id:'nukitashi',ep:'Siguiente episodio de avance'}],domingo:[{id:'dark-summoner',ep:'Episodio 3 cuando esté disponible'},{id:'dbs-beerus',ep:'Episodio 2'},{id:'yozakura',ep:'Episodio 2'},{id:'blue-box',ep:'Siguiente episodio disponible'},{id:'apothecary',ep:'Siguiente episodio disponible'}]};
 const FIXED_DAYS=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
-const fixed=[{day:'lunes',id:'ippo',ep:'Episodio 38'},{day:'martes',id:'black-clover-old',ep:'Episodio 22'},{day:'miércoles',id:'ippo',ep:'Episodio 39'},{day:'jueves',id:'black-clover-old',ep:'Episodio 23'}];
+const fixed=[{day:'lunes',id:'ippo',ep:'Episodio 38'},{day:'miércoles',id:'ippo',ep:'Episodio 39'}];
 let fixedLimits=Object.fromEntries(FIXED_DAYS.map(day=>[day,1]));
 let fixedExtrasDraft=null;const optional=['lonely-snow','girlfriend-friend','mouse-cursor'];
 let data=load();function load(){try{const s=localStorage.getItem(STORAGE_KEY);if(s){const d=JSON.parse(s);if(d.anime&&d.schedule){if(!Array.isArray(d.waitlist))d.waitlist=[];if(!d.doneSlots)d.doneSlots={};if(!Array.isArray(d.waitlist))d.waitlist=[];if(!d.weeklyUpdate)d.weeklyUpdate={lastAppliedWeek:''};if(!d.settings)d.settings={};if(typeof d.settings.shuffleNonAiringWeekly!=='boolean')d.settings.shuffleNonAiringWeekly=false;if(!Array.isArray(d.rankings))d.rankings=[];d.rankings=d.rankings.map(r=>({...r,animeIds:Array.isArray(r.animeIds)?r.animeIds:[]}));return d;}}}catch(e){}return {anime:structuredClone(initialAnime),schedule:structuredClone(defaultSchedule),doneSlots:{},customExtras:[],waitlist:[],rankings:[],weeklyUpdate:{lastAppliedWeek:''},settings:{shuffleNonAiringWeekly:false}};}const FALLBACK_DB='animeweek-tracker-db-v1';
@@ -3849,7 +3849,7 @@ function saveFixedExtrasConfig(){
 // Restore fixed extras and per-day caps without changing them when the settings modal opens.
 try{
  const savedFixed=JSON.parse(localStorage.getItem('animeweek-fixed-extras-v1')||'null');
- if(Array.isArray(savedFixed))fixed.splice(0,fixed.length,...savedFixed.map(x=>({...x,day:String(x.day||'').toLowerCase()})).filter(x=>FIXED_DAYS.includes(x.day)&&x.id));
+ if(Array.isArray(savedFixed))fixed.splice(0,fixed.length,...savedFixed.map(x=>({...x,day:String(x.day||'').toLowerCase()})).filter(x=>FIXED_DAYS.includes(x.day)&&x.id&&x.id!=='black-clover-old'));
  const savedLimits=JSON.parse(localStorage.getItem('animeweek-fixed-extras-limits-v1')||'null');
  if(savedLimits&&typeof savedLimits==='object')for(const day of FIXED_DAYS)fixedLimits[day]=Math.max(0,Math.min(12,Number(savedLimits[day])||0));
  for(let i=0;i<fixed.length;i++){const oldKey='fixed-'+i,newKey='fixed-'+fixed[i].day+'-'+fixed[i].id;if(data.doneSlots?.[oldKey]&&!data.doneSlots[newKey])data.doneSlots[newKey]=data.doneSlots[oldKey];}
@@ -4483,6 +4483,7 @@ body[data-global-theme] textarea{accent-color:var(--theme-accent)}
 <style id="agenda-notice-visibility">
 /* Oculta los recuadros informativos amarillos sin eliminar su contenido ni lógica. */
 .notice{display:none!important}
+.fixed-extras{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.fixed-config-list{display:grid;gap:10px;max-height:62vh;overflow:auto;padding-right:2px}.fixed-config-day{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.fixed-config-day-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.fixed-config-day-head label{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}.fixed-config-day-head input{width:58px;padding:6px}.fixed-config-posters{display:flex;gap:8px;flex-wrap:wrap;min-height:48px;align-items:center}.fixed-config-poster{position:relative;width:48px;height:64px;border-radius:8px;overflow:hidden}.fixed-config-poster img{width:100%;height:100%;object-fit:cover}.fixed-config-poster button{position:absolute;right:2px;top:2px;width:20px;height:20px;padding:0;border-radius:50%;background:#10131fe8;color:#fff}.fixed-config-empty{font-size:11px;color:var(--muted)}.fixed-config-add{margin-top:9px;font-size:11px}.fixed-config-add:disabled{opacity:.45;cursor:not-allowed}.modal.fixed-extras-config-modal{width:min(640px,100%)}
 </style>
 </body>
 </html>
