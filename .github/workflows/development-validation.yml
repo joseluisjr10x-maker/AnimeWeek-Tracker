@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/agenda-management-rebuild
+      - feature/build-57-stabilization
       - fix/android-back-gesture-navigation
       - test/combined-pre-release
   workflow_dispatch:
