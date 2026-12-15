@@ -7,15 +7,16 @@ function sliceBetween(start, end) {
   assert(a >= 0 && b > a, `No se encontró bloque ${start}`);
   return html.slice(a, b);
 }
+const metadataCode = sliceBetween('function episodeMetadataFromAniList(media,checkedAt=', 'async function ensureAniListEpisodeMetadata(a,force=false){');
 const helperCode = sliceBetween('function aniListConfirmedDay(a){', 'async function previewWeeklyRenewal(manual=false){');
 const anchorCode = sliceBetween('function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capacities,days){', 'function normalizeNonAiringSlots(proposal, sourceIds, days){');
 const scheduledCode = sliceBetween('function isScheduled(id){', 'function queueEntry(id,reason){');
 const applyCode = sliceBetween('function applyWeeklyRenewal(){', '// Reorganización manual de la semana ACTUAL.');
 const library = {
-  existing: {id:'existing', title:'Anime existente', status:'airing', watched:2, nextLabel:'Episodio 3'},
+  existing: {id:'existing', title:'Anime existente', status:'airing', watched:2, nextLabel:'Episodio 3', episodes:12, totalEpisodesKnown:true, airedEpisodes:3, airedEpisodesKnown:true, anilistStatus:'RELEASING'},
   blocker: {id:'blocker', title:'Anime que ocupa el día', status:'watching', watched:1},
-  waiting: {id:'waiting', title:'Anime en espera', status:'planned', watched:0},
-  airingWait: {id:'airingWait', title:'Emisión en espera', status:'airing', watched:0}
+  waiting: {id:'waiting', title:'Anime en espera', status:'planned', watched:0, episodes:12, totalEpisodesKnown:true, airedEpisodes:12, airedEpisodesKnown:true, anilistStatus:'FINISHED'},
+  airingWait: {id:'airingWait', title:'Emisión en espera', status:'airing', watched:0, episodes:12, totalEpisodesKnown:true, airedEpisodes:3, airedEpisodesKnown:true, anilistStatus:'RELEASING'}
 };
 const context = {
   data: {},
@@ -39,7 +40,8 @@ const context = {
   document: {getElementById: () => null}
 };
 vm.createContext(context);
-vm.runInContext(helperCode + '\n' + anchorCode + '\n' + scheduledCode + '\n' + applyCode, context);
+context.slotEpisodeNumber = slot => { const m=String(slot?.ep||'').match(/episodio\\s+(\\d+)/i); return m?Number(m[1]):0; };
+vm.runInContext(metadataCode + '\n' + helperCode + '\n' + anchorCode + '\n' + scheduledCode + '\n' + applyCode, context);
 const run = (code) => vm.runInContext(code, context);
 const days = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const capacities = {lunes:1,martes:0,miércoles:1,jueves:0,viernes:0,sábado:0,domingo:0};
@@ -55,7 +57,8 @@ context.prepareAiringAnchor(proposal, 'existing', 'miércoles', 4, 3, capacities
 context.restoreMissingWeeklyAssignments(proposal, proposal.protectedAssignments);
 context.promoteWaitlistIntoProposal(proposal, context.data.waitlist, capacities);
 assert((proposal.schedule.lunes||[]).some(x=>x.id==='existing'), 'El anime existente debe conservar el lunes');
-assert((proposal.schedule.martes||[]).some(x=>x.id==='existing'), 'Las asignaciones previas de otros días también se conservan cuando no cabe el anclaje');
+assert(!(proposal.schedule.martes||[]).some(x=>x.id==='existing'), 'El episodio 4 no puede permanecer programado porque todavía no está emitido');
+assert(!(proposal.schedule.miércoles||[]).some(x=>x.id==='existing'), 'El próximo episodio no debe asignarse antes de estrenarse');
 assert(!(proposal.schedule.lunes||[]).some(x=>x.id==='waiting'), 'El anime en espera no puede reemplazar al existente');
 assert.strictEqual(proposal.waitlist.length, 1, 'Si no hay espacio libre, el título permanece en espera');
 assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal, proposal.protectedAssignments)), []);
@@ -63,9 +66,9 @@ assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal, propo
 // Si hay un hueco real, la promoción se hace en el hueco y no desplaza la agenda previa.
 context.getAgendaCapacities = () => ({lunes:1,martes:1,miércoles:1,jueves:1,viernes:0,sábado:0,domingo:0});
 proposal = context.makeWeeklyProposal();
-context.prepareAiringAnchor(proposal, 'existing', 'miércoles', 4, 3, {lunes:1,martes:1,miércoles:1,jueves:0,viernes:0,sábado:0,domingo:0}, days);
+context.prepareAiringAnchor(proposal, 'existing', 'miércoles', 4, 3, {lunes:1,martes:0,miércoles:1,jueves:0,viernes:0,sábado:0,domingo:0}, days);
 context.restoreMissingWeeklyAssignments(proposal, proposal.protectedAssignments);
-context.promoteWaitlistIntoProposal(proposal, context.data.waitlist, {lunes:1,martes:1,miércoles:1,jueves:1,viernes:0,sábado:0,domingo:0});
+context.promoteWaitlistIntoProposal(proposal, context.data.waitlist, {lunes:1,martes:0,miércoles:1,jueves:1,viernes:0,sábado:0,domingo:0});
 assert((proposal.schedule.lunes||[]).some(x=>x.id==='existing'), 'La asignación previa se conserva');
 assert((proposal.schedule.jueves||[]).some(x=>x.id==='waiting'), 'La lista de espera solo usa el día libre');
 assert.strictEqual(proposal.waitlist.length, 0);
