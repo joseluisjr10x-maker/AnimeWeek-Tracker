@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
+const EpisodeAvailability = require('../web/episode-availability.js');
 const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'web', 'index.html'), 'utf8');
 
 function between(start, end) {
@@ -12,10 +13,10 @@ function between(start, end) {
 
 const days = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const library = {
-  queued: {id:'queued',status:'planned',watched:2},
-  scheduled: {id:'scheduled',status:'watching',watched:4},
-  airing: {id:'airing',status:'airing',watched:1},
-  completed: {id:'completed',status:'completed',watched:12}
+  queued: {id:'queued',status:'planned',watched:2,episodeAvailability:{source:'AniList',totalEpisodes:12,airedEpisodes:12,availableEpisodes:12,known:true}},
+  scheduled: {id:'scheduled',status:'watching',watched:4,episodeAvailability:{source:'AniList',totalEpisodes:12,airedEpisodes:12,availableEpisodes:12,known:true}},
+  airing: {id:'airing',status:'airing',watched:1,episodeAvailability:{source:'AniList',totalEpisodes:12,airedEpisodes:2,availableEpisodes:2,known:true}},
+  completed: {id:'completed',status:'completed',watched:12,episodes:12}
 };
 const data = {
   anime: Object.values(library),
@@ -49,7 +50,9 @@ const context = {
   localStorage: {getItem:key=>stored.get(key)||null,setItem:(key,value)=>stored.set(key,value)},
   queueRemovedAgendaAnime: (id,reason) => { if(!data.waitlist.some(x=>x.id===id))data.waitlist.push({id,reason}); },
   promoteWaitingQueue: () => {},
-  window: {}
+  window: {EpisodeAvailability},
+  episodeAvailabilityFor: a => EpisodeAvailability.get(a),
+  canScheduleEpisode: (a,episode) => EpisodeAvailability.canSchedule(a,episode)
 };
 vm.createContext(context);
 vm.runInContext(
