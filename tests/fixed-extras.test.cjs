@@ -54,7 +54,7 @@ const context = {
 vm.createContext(context);
 vm.runInContext(
   between('function fixedAnimeIsAiring(a){','// Restore fixed extras and per-day caps') +
-  between('function visualPickerCandidates(mode=\\'agenda\\'){','function visualPickerCard(a,selectedId){') +
+  between("function visualPickerCandidates(mode='agenda'){","function visualPickerCard(a,selectedId){") +
   between('function saveSlot(day,index,kind,chosenId){','function addSlot(day){'),
   context
 );
