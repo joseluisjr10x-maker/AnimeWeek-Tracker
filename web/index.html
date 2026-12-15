@@ -1191,31 +1191,51 @@ let data=load();function load(){try{const s=localStorage.getItem(STORAGE_KEY);if
 function idbRequest(mode, value, key=STORAGE_KEY){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB no está disponible'));return;}const req=indexedDB.open(FALLBACK_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('state'))db.createObjectStore('state');};req.onerror=()=>reject(req.error||new Error('No se pudo abrir la base local'));req.onsuccess=()=>{const db=req.result;let tx;try{tx=db.transaction('state',mode);const store=tx.objectStore('state');const op=mode==='readwrite'?store.put(value,key):store.get(key);op.onsuccess=()=>resolve(op.result);op.onerror=()=>reject(op.error||new Error('Error de almacenamiento'));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||new Error('Error de transacción'));};}catch(err){db.close();reject(err);}};});}
 let saveWarningShown=false;
 function showSaveStatus(message, bad=false){let el=document.getElementById('saveStorageStatus');if(!el){el=document.createElement('div');el.id='saveStorageStatus';el.style.cssText='position:fixed;z-index:99999;left:12px;right:12px;bottom:18px;padding:12px 14px;border-radius:12px;background:#173b32;color:#e9fff6;border:1px solid #39846d;box-shadow:0 8px 28px #0008;font:600 13px/1.4 system-ui';document.body.appendChild(el);}el.style.background=bad?'#512626':'#173b32';el.style.borderColor=bad?'#b85c5c':'#39846d';el.textContent=message;clearTimeout(window.__saveStatusTimer);window.__saveStatusTimer=setTimeout(()=>el.remove(),7000);}
-let storageWarningShown=false, saveSequence=0;
-function save(){const snapshot=JSON.stringify(data);const seq=++saveSequence;let localOk=false;try{localStorage.setItem(STORAGE_KEY,snapshot);localOk=true;}catch(e){console.warn('localStorage no disponible o sin espacio; se usará IndexedDB.',e);}
- // Guardar también en IndexedDB para tener una segunda copia local. No bloquea la interfaz.
- idbRequest('readwrite',snapshot,STORAGE_KEY).then(()=>{if(!localOk&&!storageWarningShown){storageWarningShown=true;showSaveStatus('Tus cambios se guardaron en la base local alternativa. Exporta una copia JSON desde Ajustes para mayor seguridad.');}}).catch(err=>{console.error('Falló IndexedDB.',err);if(!localOk&&seq===saveSequence&&!storageWarningShown){storageWarningShown=true;showSaveStatus('No se pudo confirmar el guardado local. Exporta una copia JSON ahora; evita cerrar esta pestaña hasta hacerlo.',true);}});
- render();}
+let storageWarningShown=false, saveSequence=0, saveQueue=Promise.resolve();
+function save(){
+ data.updatedAt=Date.now();
+ const snapshot=JSON.stringify(data),seq=++saveSequence;
+ let localOk=false;
+ try{localStorage.setItem(STORAGE_KEY,snapshot);localOk=true;}catch(e){console.warn('localStorage no disponible o sin espacio; se usará IndexedDB.',e);}
+ // Serializar las escrituras evita que una copia antigua termine sobrescribiendo una más reciente.
+ saveQueue=saveQueue.catch(()=>null).then(()=>idbRequest('readwrite',snapshot,STORAGE_KEY)).then(()=>{
+  if(!localOk&&!storageWarningShown){storageWarningShown=true;showSaveStatus('Tus cambios se guardaron en IndexedDB. Exporta una copia JSON desde Ajustes para mayor seguridad.');}
+  return {localOk,indexedDbOk:true,sequence:seq};
+ }).catch(err=>{
+  console.error('Falló IndexedDB.',err);
+  if(seq===saveSequence&&!storageWarningShown){
+   storageWarningShown=true;
+   showSaveStatus(localOk?'Tus cambios están en el almacenamiento principal, pero no se pudo actualizar la copia local alternativa. Exporta un respaldo.':'No se pudo confirmar el guardado local. Exporta una copia JSON ahora; evita cerrar esta pestaña hasta hacerlo.',true);
+  }
+  return {localOk,indexedDbOk:false,sequence:seq,error:err};
+ });
+ render();
+ return saveQueue;
+}
 async function restoreFallbackStorage(){
- let localValid=false;
- try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const parsed=JSON.parse(raw);if(parsed&&Array.isArray(parsed.anime)&&parsed.schedule&&typeof parsed.schedule==='object'){localValid=true;}}}catch(e){console.warn('El almacenamiento principal no se pudo leer correctamente; se intentará recuperar la copia alternativa.',e);}
+ let localData=null,localValid=false;
  try{
-   const fallback=await idbRequest('readonly',undefined,STORAGE_KEY);
-   if(!localValid&&fallback){
-     const parsed=typeof fallback==='string'?JSON.parse(fallback):fallback;
-     if(parsed&&Array.isArray(parsed.anime)&&parsed.schedule&&typeof parsed.schedule==='object'){
-       data=parsed;
-       try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(_){ }
-       showSaveStatus('Se recuperaron tus datos desde la copia local alternativa. Exporta un respaldo JSON para mayor seguridad.');
-       render();
-     }
-   }
+  const raw=localStorage.getItem(STORAGE_KEY);
+  if(raw){const parsed=JSON.parse(raw);if(parsed&&Array.isArray(parsed.anime)&&parsed.schedule&&typeof parsed.schedule==='object'){localData=parsed;localValid=true;}}
+ }catch(e){console.warn('El almacenamiento principal no se pudo leer correctamente; se intentará recuperar la copia alternativa.',e);}
+ try{
+  const fallback=await idbRequest('readonly',undefined,STORAGE_KEY);
+  const fallbackData=typeof fallback==='string'?JSON.parse(fallback):fallback;
+  const fallbackValid=!!(fallbackData&&Array.isArray(fallbackData.anime)&&fallbackData.schedule&&typeof fallbackData.schedule==='object');
+  const localStamp=Number(localData?.updatedAt)||0,fallbackStamp=Number(fallbackData?.updatedAt)||0;
+  // Recuperar IndexedDB solo si es la copia válida más reciente; nunca revivir una copia antigua.
+  if(fallbackValid&&(!localValid||fallbackStamp>localStamp)){
+   data=fallbackData;
+   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(_){}
+   showSaveStatus(localValid?'Se recuperó la versión local más reciente desde IndexedDB.':'Se recuperaron tus datos desde la copia local alternativa. Exporta un respaldo JSON para mayor seguridad.');
+   render();
+  }
  }catch(e){console.warn('No se pudo recuperar la copia alternativa de la biblioteca.',e);}
  let profileValid=false;
  try{const raw=localStorage.getItem(PROFILE_KEY);if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){profileValid=true;}}}catch(e){console.warn('El perfil principal no se pudo leer correctamente; se intentará recuperar la copia alternativa.',e);}
  try{
-   const fp=await idbRequest('readonly',undefined,PROFILE_KEY);
-   if(!profileValid&&fp){const restored=typeof fp==='string'?JSON.parse(fp):fp;if(restored&&typeof restored==='object'&&!Array.isArray(restored)){profile={...profile,...restored};try{localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));}catch(_){ }renderProfile();showSaveStatus('Se recuperó tu perfil desde la copia local alternativa.');}}
+  const fp=await idbRequest('readonly',undefined,PROFILE_KEY);
+  if(!profileValid&&fp){const restored=typeof fp==='string'?JSON.parse(fp):fp;if(restored&&typeof restored==='object'&&!Array.isArray(restored)){profile={...profile,...restored};try{localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));}catch(_){ }renderProfile();showSaveStatus('Se recuperó tu perfil desde la copia alternativa.');}}
  }catch(e){console.warn('No se pudo recuperar la copia alternativa del perfil.',e);}
 }
 function anime(id){return data.anime.find(a=>a.id===id)}function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function slug(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}function labelStatus(s){return ({watching:'En progreso',airing:'En emisión',completed:'Terminado',paused:'En pausa',planned:'Pendiente'})[s]||s}
@@ -3750,12 +3770,43 @@ function validateTrackerBackup(parsed){
  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('El archivo no contiene un objeto de respaldo válido.');
  if(!Array.isArray(parsed.anime))throw new Error('La copia no contiene una biblioteca válida (anime debe ser una lista).');
  if(!parsed.schedule||typeof parsed.schedule!=='object'||Array.isArray(parsed.schedule))throw new Error('La copia no contiene una agenda válida.');
- if(parsed.anime.some((item)=>!item||typeof item!=='object'||Array.isArray(item)||typeof item.title!=='string'||!item.title.trim()))throw new Error('La biblioteca contiene una entrada incompleta. No se modificó tu información actual.');
+ if(parsed.anime.some(item=>!item||typeof item!=='object'||Array.isArray(item)||typeof item.title!=='string'||!item.title.trim()))throw new Error('La biblioteca contiene una entrada incompleta. No se modificó tu información actual.');
  const dayKeys=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
  if(!dayKeys.some(day=>Array.isArray(parsed.schedule[day])))throw new Error('La agenda no tiene días reconocibles. No se modificó tu información actual.');
  for(const day of dayKeys){if(parsed.schedule[day]!==undefined&&!Array.isArray(parsed.schedule[day]))throw new Error(`La agenda del día ${day} tiene un formato incorrecto.`);}
- const clean={...parsed,anime:parsed.anime.map(item=>({...item,id:String(item.id||slug(item.title)+'-'+Math.random().toString(36).slice(2,7)),watched:Math.max(0,Number(item.watched)||0),status:String(item.status||'planned')})),schedule:{...parsed.schedule},doneSlots:parsed.doneSlots&&typeof parsed.doneSlots==='object'&&!Array.isArray(parsed.doneSlots)?parsed.doneSlots:{},waitlist:Array.isArray(parsed.waitlist)?parsed.waitlist:[],customExtras:Array.isArray(parsed.customExtras)?parsed.customExtras:[],rankings:Array.isArray(parsed.rankings)?parsed.rankings:[],weeklyUpdate:parsed.weeklyUpdate&&typeof parsed.weeklyUpdate==='object'?parsed.weeklyUpdate:{lastAppliedWeek:''},settings:parsed.settings&&typeof parsed.settings==='object'?parsed.settings:{}};
+ const cleanAnime=parsed.anime.map(item=>{
+  const clean={...item,id:String(item.id||slug(item.title)+'-'+Math.random().toString(36).slice(2,7)),watched:Math.max(0,Number(item.watched)||0),status:String(item.status||'planned')};
+  const meta=item.episodeAvailability;
+  if(meta&&typeof meta==='object'&&meta.source==='AniList'){
+   const safeCount=(value,label,positiveOnly=false)=>{
+    if(value===null||value===undefined||value==='')return null;
+    const number=Number(value);
+    if(!Number.isInteger(number)||number<0||(positiveOnly&&number===0))throw new Error(`La copia contiene un dato inválido de disponibilidad (${label}).`);
+    return number;
+   };
+   clean.episodeAvailability={source:'AniList',status:String(meta.status||'UNKNOWN'),totalEpisodes:safeCount(meta.totalEpisodes,'total',true),airedEpisodes:safeCount(meta.airedEpisodes,'emitidos'),availableEpisodes:safeCount(meta.availableEpisodes,'disponibles'),nextEpisode:safeCount(meta.nextEpisode,'siguiente',true),syncedAt:typeof meta.syncedAt==='string'&&!Number.isNaN(Date.parse(meta.syncedAt))?meta.syncedAt:null};
+  }else if(meta!==undefined&&meta!==null){delete clean.episodeAvailability;}
+  return clean;
+ });
+ const clean={...parsed,anime:cleanAnime,schedule:{...parsed.schedule},doneSlots:parsed.doneSlots&&typeof parsed.doneSlots==='object'&&!Array.isArray(parsed.doneSlots)?parsed.doneSlots:{},waitlist:Array.isArray(parsed.waitlist)?parsed.waitlist:[],customExtras:Array.isArray(parsed.customExtras)?parsed.customExtras:[],rankings:Array.isArray(parsed.rankings)?parsed.rankings:[],weeklyUpdate:parsed.weeklyUpdate&&typeof parsed.weeklyUpdate==='object'?parsed.weeklyUpdate:{lastAppliedWeek:''},settings:parsed.settings&&typeof parsed.settings==='object'?parsed.settings:{},updatedAt:Math.max(0,Number(parsed.updatedAt)||0),blockedEpisodeAssignments:Array.isArray(parsed.blockedEpisodeAssignments)?parsed.blockedEpisodeAssignments.slice():[]};
  clean.rankings=clean.rankings.filter(r=>r&&typeof r==='object').map(r=>({...r,animeIds:Array.isArray(r.animeIds)?r.animeIds:[]}));
+ const byId=new Map(clean.anime.map(a=>[String(a.id),a])),blockedIds=new Set();
+ for(const day of dayKeys){
+  clean.schedule[day]=(clean.schedule[day]||[]).filter(slot=>{
+   if(!slot||!slot.id)return true;
+   const a=byId.get(String(slot.id)),episode=window.EpisodeAvailability?.episodeNumber(slot.ep),availability=a?window.EpisodeAvailability?.get(a):null;
+   if(episode&&availability?.availableEpisodes!=null&&episode>availability.availableEpisodes){
+    clean.blockedEpisodeAssignments.push({day,slot:{...slot},reason:'episode-not-yet-available'});
+    blockedIds.add(String(slot.id));
+    return false;
+   }
+   return true;
+  });
+ }
+ for(const id of blockedIds){
+  const remainsScheduled=dayKeys.some(day=>(clean.schedule[day]||[]).some(slot=>String(slot?.id||'')===id));
+  if(!remainsScheduled&&!clean.waitlist.some(entry=>entry?.id===id))clean.waitlist.push({id,reason:'episode-not-yet-available'});
+ }
  return clean;
 }
 document.getElementById('importFile').onchange=async e=>{
@@ -3769,10 +3820,17 @@ document.getElementById('importFile').onchange=async e=>{
    }else{
      let safeBackup;
      try{safeBackup=validateTrackerBackup(parsed);}catch(validationError){throw new Error(`${validationError.message} Usa una copia JSON exportada desde AnimeWeek Tracker.`);}
-     if(!confirm('Esto reemplazará los datos actuales de AnimeWeek Tracker. Antes de importar descargaré una copia de seguridad de los datos actuales. ¿Continuar?'))return;
+     const incomingStamp=Number(safeBackup.updatedAt)||0,currentStamp=Number(data.updatedAt)||0;
+     const staleWarning=currentStamp>0&&(!incomingStamp||incomingStamp<currentStamp)?'\\n\\nAdvertencia: esta copia es anterior a los datos actuales o no incluye una fecha de actualización.':'';
+     if(!confirm('Esto reemplazará los datos actuales de AnimeWeek Tracker. Antes de importar descargaré una copia de seguridad de los datos actuales.'+staleWarning+' ¿Continuar?'))return;
      const backupSaved=await downloadBackup(`AnimeWeek_Backup_PreImportacion_${localBackupStamp()}.json`);
      if(!backupSaved){alert('No se confirmó la creación de la copia previa. La importación se canceló y tus datos actuales no se modificaron.');return;}
-     data=safeBackup;if(parsed.profile&&typeof parsed.profile==='object'&&!Array.isArray(parsed.profile)){profile={...profile,...parsed.profile};saveProfile();}save();alert('Copia de AnimeWeek Tracker importada correctamente. Biblioteca, agenda y perfil restaurados cuando estaban incluidos en la copia.');
+     data=safeBackup;if(parsed.profile&&typeof parsed.profile==='object'&&!Array.isArray(parsed.profile)){profile={...profile,...parsed.profile};saveProfile();}
+     const persisted=await save();
+     const blockedCount=Array.isArray(data.blockedEpisodeAssignments)?data.blockedEpisodeAssignments.length:0;
+     const blockedMessage=blockedCount? ` Se retiraron de la agenda ${blockedCount} asignaciones de episodios aún no emitidos y se conservaron para revisión.`:'';
+     const persistenceMessage=persisted&&!persisted.localOk&&!persisted.indexedDbOk?' La aplicación no pudo confirmar el guardado local; exporta una copia antes de cerrar.':'';
+     alert('Copia de AnimeWeek Tracker importada. Biblioteca, agenda y perfil restaurados.'+blockedMessage+persistenceMessage);
    }
  }catch(err){alert(`No se pudo importar “${f.name}”.\n\n${err.message||'Error de lectura.'}`);}
  finally{e.target.value='';}
