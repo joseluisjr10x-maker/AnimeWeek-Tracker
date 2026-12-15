@@ -2457,7 +2457,7 @@ function validateWeeklyProposal(proposal,protectedAssignments=[],capacities=getA
    const effectiveStatus=proposal.animeUpdates?.[slot.id]?.status||a.status;
    const episode=slotEpisodeNumber(slot),availability=episodeAvailability(a,proposal?.animeUpdates?.[slot.id]);
    if(episode>0&&((availability.totalKnown&&episode>availability.total)||(availability.airedKnown&&episode>availability.aired)))errors.push(`${a.title}: Episodio ${episode} no está disponible según AniList (emitidos: ${availability.airedKnown?availability.aired:'?'}; total: ${availability.totalKnown?availability.total:'?'}).`);
-   if(episode>0&&effectiveStatus!=='airing'&&!isWeeklyFixedAnime(a)&&!isSpecialExtra(slot.id)){
+   if(episode>0&&!isWeeklyFixedAnime(a)&&!isSpecialExtra(slot.id)){
     const previous=episodeOrderByAnime.get(slot.id);
     if(previous&&episode<=previous.episode)errors.push(`${a.title} tiene una secuencia de episodios inválida: ${previous.label} aparece antes de ${slot.ep||('Episodio '+episode)}.`);
     episodeOrderByAnime.set(slot.id,{episode,label:slot.ep||('Episodio '+episode)});
