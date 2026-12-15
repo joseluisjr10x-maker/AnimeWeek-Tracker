@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/agenda-management-rebuild
+      - fix/waitlist-airing-priority
   workflow_dispatch:
 
 permissions:
