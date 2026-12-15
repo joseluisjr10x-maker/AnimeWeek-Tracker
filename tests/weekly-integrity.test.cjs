@@ -31,7 +31,7 @@ const context = {
   structuredClone: value => structuredClone(value),
   WEEK_DAYS: ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],
   console,
-  window: {AgendaPriorityEngine: {calculateAllocationScore: () => ({allocationScore:0,priorityScore:0})}},
+  window: {AgendaPriorityEngine: {calculateAllocationScore: () => ({allocationScore:0,priorityScore:0}),calculatePriorityScore: () => ({score:50})}},
   alert: message => { context.lastAlert = message; },
   confirm: () => true,
   closeModal: () => {},
