@@ -80,7 +80,8 @@ context.promoteWaitlistIntoProposal(proposal, context.data.waitlist, capacities)
 assert((proposal.schedule.lunes||[]).some(x=>x.id==='existing'), 'El anime existente debe conservar el lunes');
 assert(!(proposal.schedule.martes||[]).some(x=>x.id==='existing'), 'El episodio futuro E4 debe retirarse cuando AniList solo confirma hasta E3');
 assert(!(proposal.schedule.lunes||[]).some(x=>x.id==='waiting'), 'El anime en espera no puede reemplazar al existente');
-assert.strictEqual(proposal.waitlist.length, 1, 'Si no hay espacio libre, el título permanece en espera');
+assert((proposal.schedule.martes||[]).some(x=>x.id==='waiting'), 'La lista de espera puede ocupar el hueco liberado al retirar un episodio futuro no disponible');
+assert.strictEqual(proposal.waitlist.length, 0, 'El título sale de espera al ocupar un espacio realmente libre');
 assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal, proposal.protectedAssignments)), []);
 
 // Si hay un hueco real, la promoción se hace en el hueco y no desplaza la agenda previa.
@@ -90,7 +91,7 @@ context.prepareAiringAnchor(proposal, 'existing', 'miércoles', 4, 3, {lunes:1,m
 context.restoreMissingWeeklyAssignments(proposal, proposal.protectedAssignments);
 context.promoteWaitlistIntoProposal(proposal, context.data.waitlist, {lunes:1,martes:1,miércoles:1,jueves:1,viernes:0,sábado:0,domingo:0});
 assert((proposal.schedule.lunes||[]).some(x=>x.id==='existing'), 'La asignación previa se conserva');
-assert((proposal.schedule.jueves||[]).some(x=>x.id==='waiting'), 'La lista de espera solo usa el día libre');
+assert((proposal.schedule.martes||[]).some(x=>x.id==='waiting'), 'La lista de espera puede ocupar el día liberado por el episodio futuro');
 assert.strictEqual(proposal.waitlist.length, 0);
 assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal, proposal.protectedAssignments)), []);
 
