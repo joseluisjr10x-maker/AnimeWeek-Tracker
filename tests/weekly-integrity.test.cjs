@@ -8,6 +8,7 @@ function sliceBetween(start, end) {
   return html.slice(a, b);
 }
 const metadataCode = sliceBetween('function episodeMetadataFromAniList(media,checkedAt=', 'async function ensureAniListEpisodeMetadata(a,force=false){');
+const continuityCode = sliceBetween('function isEmptyAgendaSlot(slot){', 'function aniListConfirmedDay(a){');
 const helperCode = sliceBetween('function aniListConfirmedDay(a){', 'async function previewWeeklyRenewal(manual=false){');
 const anchorCode = sliceBetween('function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capacities,days){', 'function normalizeNonAiringSlots(proposal, sourceIds, days){');
 const scheduledCode = sliceBetween('function isScheduled(id){', 'function queueEntry(id,reason){');
@@ -32,7 +33,7 @@ const context = {
   structuredClone: value => structuredClone(value),
   WEEK_DAYS: ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],
   console,
-  window: {},
+  window: {AgendaPriorityEngine: {calculateAllocationScore: () => ({allocationScore:0,priorityScore:0}),calculatePriorityScore: () => ({score:50})}},
   alert: message => { context.lastAlert = message; },
   confirm: () => true,
   closeModal: () => {},
@@ -45,6 +46,46 @@ vm.runInContext(metadataCode + '\n' + helperCode + '\n' + anchorCode + '\n' + sc
 const run = (code) => vm.runInContext(code, context);
 const days = ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const capacities = {lunes:1,martes:0,miércoles:1,jueves:0,viernes:0,sábado:0,domingo:0};
+
+// Continuidad: no adelantar episodios antes del primer día asignado.
+library.newSeries = {id:'newSeries',title:'Serie nueva',status:'planned',watched:0,episodes:12,totalEpisodes:12,totalEpisodesKnown:true,airedEpisodes:12,airedEpisodesKnown:true,episodeMetadataSource:'AniList',anilistStatus:'FINISHED'};
+context.getAgendaCapacities = () => ({lunes:1,martes:1,miércoles:1,jueves:1,viernes:1,sábado:0,domingo:0});
+const continuityProposal = {
+  schedule:{lunes:[],martes:[],miércoles:[{id:'newSeries',ep:'Episodio 1'}],jueves:[],viernes:[],sábado:[],domingo:[]},
+  animeUpdates:{},airingInfo:{},doneEpisodeKeys:{},filledSlots:[],duplicateSlotsRemoved:[],waitlist:[]
+};
+context.fillEveryAvailableSlot(continuityProposal,['newSeries'],[]);
+assert.deepStrictEqual(Array.from(continuityProposal.schedule.lunes),[]);
+assert.deepStrictEqual(Array.from(continuityProposal.schedule.martes),[]);
+assert.strictEqual(continuityProposal.schedule.jueves[0].ep,'Episodio 2');
+assert.strictEqual(continuityProposal.schedule.viernes[0].ep,'Episodio 3');
+assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(continuityProposal,[])),[]);
+const reversedEpisodes = {schedule:{lunes:[{id:'newSeries',ep:'Episodio 3'}],martes:[],miércoles:[{id:'newSeries',ep:'Episodio 1'}]},waitlist:[]};
+assert(context.validateWeeklyProposal(reversedEpisodes,[]).some(x=>x.includes('secuencia de episodios inválida')));
+
+// Regresión domingo: conservar solo el episodio que ya se emitió; nunca adelantar el siguiente estreno.
+context.data = {schedule:{lunes:[],martes:[],miércoles:[],jueves:[],viernes:[],sábado:[],domingo:[{id:'existing',ep:'Episodio 3'}]},doneSlots:{},waitlist:[{id:'waiting',reason:'random'},{id:'airingWait',reason:'airing'}],settings:{}};
+context.getAgendaCapacities = () => ({lunes:1,martes:0,miércoles:0,jueves:0,viernes:0,sábado:0,domingo:1});
+proposal = context.makeWeeklyProposal();
+context.prepareAiringAnchor(proposal,'existing','domingo',4,3,context.getAgendaCapacities(),days);
+proposal.airingInfo.airingWait={latestAired:1,nextEpisode:2,targetDay:'domingo'};
+proposal.animeUpdates={airingWait:{status:'airing',airingDay:'domingo'}};
+context.restoreMissingWeeklyAssignments(proposal,proposal.protectedAssignments);
+context.promoteWaitlistIntoProposal(proposal,context.data.waitlist,context.getAgendaCapacities());
+assert((proposal.schedule.domingo||[]).some(x=>x.id==='existing'&&x.ep==='Episodio 3'),'La asignación emitida del domingo debe conservarse');
+assert(!(proposal.schedule.lunes||[]).some(x=>x.id==='existing'),'La emisión del domingo no debe moverse al lunes');
+assert(!(proposal.schedule.domingo||[]).some(x=>x.id==='existing'&&x.ep==='Episodio 4'),'El próximo estreno no debe entrar en agenda');
+assert(proposal.waitlist.some(x=>x.id==='airingWait'),'La emisión sin espacio confirmado debe permanecer en espera');
+assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal,proposal.protectedAssignments)),[]);
+
+// Capacidad: restaurar una asignación no debe superar el límite ni perder el anime.
+const oneSlotPerDay={lunes:0,martes:0,miércoles:0,jueves:0,viernes:0,sábado:0,domingo:1};
+context.getAgendaCapacities=()=>oneSlotPerDay;
+context.data={schedule:{lunes:[],martes:[],miércoles:[],jueves:[],viernes:[],sábado:[],domingo:[{id:'blocker',ep:'Episodio 2'}]},doneSlots:{},waitlist:[],settings:{}};
+const capacityProposal={schedule:structuredClone(context.data.schedule),waitlist:[],dayConflicts:[],airingInfo:{}};
+context.restoreMissingWeeklyAssignments(capacityProposal,[{id:'existing',day:'domingo',slot:{id:'existing',ep:'Episodio 3'}}]);
+assert.equal((capacityProposal.schedule.domingo||[]).filter(x=>x?.id).length,1);
+assert(capacityProposal.waitlist.some(x=>x.id==='existing'),'El anime desplazado por capacidad debe permanecer en espera');
 
 // A09/A10: queued title must not take the old slot while an airing anchor is recalculated.
 context.data = {
