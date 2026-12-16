@@ -2386,7 +2386,8 @@ function fillEveryAvailableSlot(proposal, sourceIds, behindIds=[]){
    weeklyCounts[token.id]=(weeklyCounts[token.id]||0)+1;lastAssignedDay[token.id]=dayIndex;
    const a=token.a||anime(token.id)||{},total=Math.max(0,Number(proposal.animeUpdates?.[token.id]?.episodes)||Number(a.episodes)||Number(a.totalEpisodes)||0),watched=Math.max(0,Number(a.watched)||0);
    const progressLabel=total?`${Math.round(Math.min(1,watched/total)*100)}% de progreso`:'progreso registrado';
-   const reason=token.isAiring?token.reason:`${token.reason} · prioridad por ${progressLabel}${total&&total-watched<=12?' y cercanía al final':''}`;
+   const manualPriority=({high:'alta',normal:'normal',low:'baja'})[a.agendaPriority]||'normal';
+   const reason=token.isAiring?token.reason:`${token.reason} · prioridad manual ${manualPriority} · prioridad por ${progressLabel}${total&&total-watched<=12?' y cercanía al final':''}`;
    proposal.filledSlots.push({id:token.id,title:token.a.title,day,ep:slot.ep,reason,priorityScore:Math.round(chosen.priority.priorityScore)});
   }
  }
