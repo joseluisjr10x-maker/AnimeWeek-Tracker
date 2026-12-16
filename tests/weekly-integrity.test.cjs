@@ -1,6 +1,7 @@
 const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
+// Keep the weekly-integrity guard aligned with the current agenda persistence shape.
 const html = fs.readFileSync(require('path').join(__dirname, '..', 'web', 'index.html'), 'utf8');
 function sliceBetween(start, end) {
   const a = html.indexOf(start); const b = html.indexOf(end, a);
