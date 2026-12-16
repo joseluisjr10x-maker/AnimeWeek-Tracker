@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const priority=require('../web/agenda-priority.js');
+global.AgendaPriorityEngine=priority;
+const engine=require('../web/agenda-continuity.js');
+const anime={id:'a',agendaPriority:'normal',agendaContinuity:true,watched:4,episodes:24};
+const fresh=engine.calculateContinuityScore(anime,{weeklyCount:0,lastAssignedDay:-1,dayIndex:0,candidateEpisode:5,expectedEpisode:5});
+const repeated=engine.calculateContinuityScore(anime,{weeklyCount:2,lastAssignedDay:0,dayIndex:1,candidateEpisode:8,expectedEpisode:7});
+assert.ok(fresh.score>repeated.score,'La frecuencia alta y repetición consecutiva deben reducir la puntuación.');
+assert.ok(repeated.frequencyPenalty>0,'Debe penalizar la frecuencia semanal acumulada.');
+assert.ok(repeated.consecutivePenalty>0,'Debe penalizar días consecutivos cuando continuidad está activa.');
+assert.ok(repeated.sequencePenalty>0,'Debe penalizar saltos de secuencia.');
+const spaced=engine.calculateContinuityScore(anime,{weeklyCount:1,lastAssignedDay:0,dayIndex:4,candidateEpisode:6,expectedEpisode:6});
+assert.ok(spaced.spacingBonus>0,'Debe favorecer una separación razonable entre apariciones.');
+const disabled=engine.calculateContinuityScore({...anime,agendaContinuity:false},{weeklyCount:1,lastAssignedDay:0,dayIndex:1,candidateEpisode:6,expectedEpisode:6});
+assert.equal(disabled.consecutivePenalty,0,'Desactivar continuidad elimina la penalización consecutiva.');
+assert.equal(disabled.tooClosePenalty,0,'Desactivar continuidad elimina la penalización por cercanía.');
+console.log('OK: frecuencia, continuidad y secuencia de episodios.');
