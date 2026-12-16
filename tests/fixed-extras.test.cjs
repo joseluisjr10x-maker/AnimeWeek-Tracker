@@ -79,6 +79,8 @@ async function main() {
   assert.ok(JSON.parse(stored.get('animeweek-fixed-extras-v1')).some(x=>x.day==='martes'&&x.id==='watching'),'El extra del martes debe persistirse en almacenamiento');
 
   context.fixed=[{day:'lunes',id:'scheduled',ep:'Episodio 5'},{day:'lunes',id:'queued',ep:'Episodio 3'},{day:'martes',id:'airing',ep:'Episodio 2'},{day:'domingo',id:'queued',ep:'Episodio 4'}];
+  // Mantener sincronizado el almacenamiento simulado con la configuración restaurada para el siguiente caso.
+  stored.set('animeweek-fixed-extras-v1',JSON.stringify(context.fixed));
   context.getTodayName=()=>'lunes';
   const today=run('getTodayPlanItems("lunes")');
   assert.deepEqual(Array.from(today.filter(x=>x.kind==='fixed').map(x=>x.id)),['scheduled','queued']);
