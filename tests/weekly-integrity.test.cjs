@@ -40,7 +40,7 @@ const context = {
   slotEpisodeNumber: slot => { const match=String(slot?.ep||'').match(/(?:episodio|episode|ep\.?|cap[ií]tulo)\s*#?\s*(\d+)/i)||String(slot?.ep||'').match(/^(\d+)$/); return match?Number(match[1]):0; },
   WEEK_DAYS: ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],
   console,
-  window: {},
+  window: {AgendaPriorityEngine: require('../web/agenda-priority.js')},
   alert: message => { context.lastAlert = message; },
   confirm: () => true,
   closeModal: () => {},
