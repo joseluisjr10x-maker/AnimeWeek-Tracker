@@ -1,4 +1,4 @@
-# AnimeWeek Tracker v95.30.1.1
+# AnimeWeek Tracker v95.30.3
 
 Proyecto web y Android nativo basado en Capacitor 7.
 
