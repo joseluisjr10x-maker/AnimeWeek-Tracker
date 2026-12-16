@@ -1692,9 +1692,24 @@ function renderPremiumHome(){
  const recent=data.anime.slice().sort((a,b)=>(Number(b.addedAt)||Number(b.createdAt)||0)-(Number(a.addedAt)||Number(a.createdAt)||0)).slice(0,8);
  document.getElementById('premiumRecentlyAdded').innerHTML=recent.map(a=>`<article class="premium-recent-card" onclick="openLibraryDetail('${esc(a.id)}')"><div class="premium-recent-poster">${a.cover?`<img src="${esc(a.cover)}" alt="Portada de ${esc(a.title)}" loading="lazy" onerror="this.style.display='none'">`:''}</div><strong>${esc(a.title)}</strong></article>`).join('')||'<div class="premium-home-empty">Todavía no has añadido animes a tu biblioteca.</div>';
 }
+function getCurrentFixedExtras(){
+ // Inicio siempre consulta la configuración vigente de la herramienta de Extras fijos.
+ // Así evita mostrar la lista antigua si la configuración se guardó desde otra vista.
+ try{
+  const raw=localStorage.getItem('animeweek-fixed-extras-v1');
+  if(raw){
+   const saved=JSON.parse(raw);
+   if(Array.isArray(saved)){
+    const current=saved.map(x=>({...x,day:String(x.day||'').toLowerCase()})).filter(x=>FIXED_DAYS.includes(x.day)&&x.id&&x.id!=='black-clover-old');
+    fixed.splice(0,fixed.length,...current);
+   }
+  }
+ }catch(error){console.warn('No se pudo leer la configuración actual de extras fijos para Plan de hoy.',error);}
+ return fixed||[];
+}
 function getTodayPlanItems(day=getTodayName()){
  const main=(data.schedule?.[day]||[]).map((slot,index)=>({...slot,index,kind:'main'}));
- const extras=(fixed||[]).map((slot,index)=>({...slot,index,day:String(slot.day||'').toLowerCase()}))
+ const extras=getCurrentFixedExtras().map((slot,index)=>({...slot,index,day:String(slot.day||'').toLowerCase()}))
   .filter(slot=>slot.day===day&&anime(slot.id)&&!fixedAnimeIsAiring(anime(slot.id)))
   .map(slot=>({...slot,kind:'fixed',label:'Extra fijo'}));
  const optionalItems=day==='domingo'?(optional||[]).map((id,index)=>({id,ep:'Episodio '+((anime(id)?.watched||0)+1),index,kind:'optional',label:'Extra opcional'})).filter(slot=>anime(slot.id)):[];
