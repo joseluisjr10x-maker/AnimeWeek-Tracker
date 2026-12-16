@@ -10,6 +10,8 @@ function sliceBetween(start, end) {
 const metadataCode = sliceBetween('function episodeMetadataFromAniList(media,checkedAt=', 'async function ensureAniListEpisodeMetadata(a,force=false){');
 const continuityCode = sliceBetween('function isEmptyAgendaSlot(slot){', 'function aniListConfirmedDay(a){');
 const helperCode = sliceBetween('function aniListConfirmedDay(a){', 'async function previewWeeklyRenewal(manual=false){');
+assert.match(html,/Si quedan huecos, considerar también animes compatibles de la lista de espera/,'La reorganización debe poder usar animes compatibles en espera para cubrir huecos');
+assert.match(html,/data\.waitlist=\(data\.waitlist\|\|\)\.filter\(entry=>!assignedIds\.has\(entry\.id\)\)/,'Al promover un anime a la agenda debe retirarse de la lista de espera');
 const anchorCode = sliceBetween('function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capacities,days){', 'function normalizeNonAiringSlots(proposal, sourceIds, days){');
 const scheduledCode = sliceBetween('function isScheduled(id){', 'function queueEntry(id,reason){');
 const applyCode = sliceBetween('function applyWeeklyRenewal(){', '// Reorganización manual de la semana ACTUAL.');
