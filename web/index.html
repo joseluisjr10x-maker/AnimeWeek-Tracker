@@ -1374,12 +1374,40 @@ function toggleLibraryFavorite(id){const a=anime(id);if(!a)return;a.favorite=!a.
 function addToWaitlistFromLibrary(id){const a=anime(id);if(!a)return;if(isScheduled(id)){alert('Este anime ya está en la agenda.');return}if((data.waitlist||[]).some(x=>x.id===id)){alert('Este anime ya está en la lista de espera.');return}queueEntry(id,a.airingDay?'airing':'random');save();closeModal();switchView('week');}
 function normalizePersonalRating(value){
  const rating=Number(value);
- return Number.isFinite(rating)?Math.max(0,Math.min(5,Math.round(rating))):0;
+ return Number.isFinite(rating)?Math.max(0,Math.min(5,Math.round(rating*2)/2)):0;
+}
+function formatPersonalRating(value){
+ const rating=normalizePersonalRating(value);
+ return Number.isInteger(rating)?String(rating):rating.toFixed(1);
 }
 function setAnimePersonalRating(id,value){
  const a=anime(id);if(!a)return;
  a.personalRating=normalizePersonalRating(value);
  save();openLibraryDetail(id);
+}
+async function refreshAnimeEpisodeTotal(id,force=false){
+ const a=anime(id);if(!a||a.episodesManual===true)return;
+ const checked=Date.parse(a.episodeCountCheckedAt||'');
+ const interval=Number(a.episodes||a.totalEpisodes)>0?30*86400000:86400000;
+ if(!force&&Number.isFinite(checked)&&Date.now()-checked<interval)return;
+ let total=0,source='';
+ try{
+  const media=await weeklyFindMedia(a);
+  const count=Number(media?.episodes);
+  if(Number.isFinite(count)&&count>0){total=count;source='AniList';}
+ }catch(_){}
+ if(!total){
+  const [jikan,kitsu]=await Promise.all([lookupJikanStatus(a),lookupKitsuStatus(a)]);
+  const j=Number(jikan?.episodes),k=Number(kitsu?.episodes);
+  const hasJ=Number.isFinite(j)&&j>0,hasK=Number.isFinite(k)&&k>0;
+  if(hasJ&&hasK&&j===k){total=j;source='Jikan + Kitsu';}
+  else if(hasJ&&!hasK){total=j;source='Jikan';}
+  else if(hasK&&!hasJ){total=k;source='Kitsu';}
+ }
+ a.episodeCountCheckedAt=new Date().toISOString();
+ if(total>0){a.episodes=total;a.totalEpisodes=total;a.episodeCountSource=source;}
+ save();
+ if(String(window.__awActiveDetailId||'')===String(id)&&document.querySelector('#modalRoot .library-detail-modal'))openLibraryDetail(id);
 }
 function setLibraryStatus(id,status){const a=anime(id);if(!a)return;a.status=status;save();openLibraryDetail(id);}
 function quickSetLibraryStatus(id,status){const a=anime(id);if(!a||!['watching','completed','planned'].includes(status))return;a.status=status;save();}
@@ -1468,6 +1496,8 @@ async function loadFranchisePanel(ownerId){
 
 function openLibraryDetail(id){
  const a=anime(id);if(!a)return;
+ window.__awActiveDetailId=String(id);
+ refreshAnimeEpisodeTotal(id);
  const c=a.colors||['#44357e','#167b89'];
  const coverUrl=a.cover||'';
  const logoUrl=a.logoUrl||a.logo||a.titleLogo||'';
@@ -1486,13 +1516,13 @@ function openLibraryDetail(id){
   <div class="premium-detail-heading"><div class="premium-title-art">${(a.logoUrl||a.logo||a.titleLogo)?`<img class="premium-anime-logo" src="${esc(a.logoUrl||a.logo||a.titleLogo)}" alt="Logotipo de ${esc(a.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><h2 style="display:none">${esc(a.title)}</h2>`:`<h2>${esc(a.title)}</h2>`}</div><p>${a.airingDay?'◷ Emisión: '+esc(a.airingDay):'Anime · Seguimiento personal'}</p>
    <div class="premium-detail-tags"><span>${esc(a.type||'Anime')}</span>${a.year?`<span>${esc(a.year)}</span>`:''}${total?`<span>${total} episodios</span>`:''}</div>
   </div>
-  <div class="premium-detail-quickstats"><div><strong>${watched}${total?`<small>/${total}</small>`:''}</strong><span>Vistos</span></div><div><strong>${personalRating>0?'★ '+personalRating+'/5':'—'}</strong><span>Tu puntuación</span></div><div><strong>${inAgenda?'✓':inQueue?'Ⅱ':'＋'}</strong><span>${inAgenda?'En agenda':inQueue?'En espera':'Sin programar'}</span></div></div>
+  <div class="premium-detail-quickstats"><div><strong>${watched}${total?`<small>/${total}</small>`:''}</strong><span>Vistos</span></div><div><strong>${personalRating>0?'★ '+formatPersonalRating(personalRating)+'/5':'—'}</strong><span>Tu puntuación</span></div><div><strong>${inAgenda?'✓':inQueue?'Ⅱ':'＋'}</strong><span>${inAgenda?'En agenda':inQueue?'En espera':'Sin programar'}</span></div></div>
  </div>
  <div class="premium-detail-content">
   <section class="premium-detail-section premium-primary-actions"><div class="premium-section-title"><div><span class="premium-eyebrow">ACCESO RÁPIDO</span><h3>¿Qué quieres hacer?</h3></div></div>${a.__discoverDraft?`<button class="premium-add-anime-cta" onclick="save();openLibraryDetail('${safeId}')">＋ Añadir anime a mi biblioteca</button>`:''}<div class="premium-status-selector" aria-label="Estado actual del anime"><button type="button" class="premium-status-choice status-watching ${['watching','airing'].includes(a.status)?'is-active':''}" aria-pressed="${['watching','airing'].includes(a.status)}" onclick="setLibraryStatus('${safeId}','watching')"><span class="status-symbol">▶</span><strong>Viendo</strong></button><button type="button" class="premium-status-choice status-planned ${a.status==='planned'?'is-active':''}" aria-pressed="${a.status==='planned'}" onclick="addToWaitlistFromLibrary('${safeId}')"><span class="status-symbol">◷</span><strong>En espera</strong></button><button type="button" class="premium-status-choice status-completed ${a.status==='completed'?'is-active':''}" aria-pressed="${a.status==='completed'}" onclick="setLibraryStatus('${safeId}','completed')"><span class="status-symbol">✓</span><strong>Completado</strong></button></div><div class="premium-action-launchpad"><button class="launch-continue" onclick="increment('${safeId}');openLibraryDetail('${safeId}')"><span>＋1</span><strong>Registrar episodio</strong><small>Continuar viendo</small></button><button class="launch-wait" onclick="addToWaitlistFromLibrary('${safeId}')"><span>◷</span><strong>Pasar a espera</strong><small>Quitar de seguimiento activo</small></button><button class="launch-done" onclick="setLibraryStatus('${safeId}','completed')"><span>✓</span><strong>Finalizar anime</strong><small>Marcar como terminado</small></button></div><button class="premium-agenda-cta" onclick="sendToAgenda('${safeId}');closeModal()">＋ Añadir a mi agenda semanal</button></section>
-  <section class="premium-detail-section premium-progress-card"><div class="premium-section-title"><div><span class="premium-eyebrow">TU SEGUIMIENTO</span><h3>Progreso</h3></div><strong>${progress}%</strong></div><div class="premium-progress-track"><span style="width:${progress}%"></span></div><div class="premium-progress-meta"><span>${watched} episodios vistos</span><span>${total?total+' episodios':'Total por definir'}</span></div>
+  <section class="premium-detail-section premium-progress-card"><div class="premium-section-title"><div><span class="premium-eyebrow">TU SEGUIMIENTO</span><h3>Progreso</h3></div><strong>${total?progress+'%':'—'}</strong></div>${total?'<div class="premium-progress-track"><span style="width:'+progress+'%"></span></div>':'<div class="premium-progress-unknown">No se ha podido confirmar el total de episodios. Puedes actualizarlo o introducirlo manualmente.</div>'}<div class="premium-progress-meta"><span>${watched} episodios vistos</span><span>${total?total+' episodios':'Total no disponible'}</span></div><div class="premium-progress-tools"><small>${a.episodeCountSource?'Total obtenido de '+esc(a.episodeCountSource):a.episodesManual?'Total introducido manualmente':''}</small><button type="button" class="subtle" onclick="refreshAnimeEpisodeTotal('${safeId}',true)">↻ Actualizar total</button></div>
   </section>
-  <section class="premium-detail-section premium-personal-rating"><div class="premium-section-title"><div><span class="premium-eyebrow">TU OPINIÓN</span><h3>Calificación personal</h3></div><strong>${personalRating>0?personalRating+'/5':'Sin calificar'}</strong></div><div class="premium-rating-stars" role="group" aria-label="Calificación personal de uno a cinco estrellas">${[1,2,3,4,5].map(star=>`<button type="button" class="premium-rating-star ${star<=personalRating?'is-selected':''}" aria-label="Calificar con ${star} de 5 estrellas" aria-pressed="${star===personalRating}" onclick="setAnimePersonalRating('${safeId}',${star})">${star<=personalRating?'★':'☆'}</button>`).join('')}</div><div class="premium-rating-caption">${personalRating>0?'Tu valoración se guarda en este dispositivo.':'Selecciona las estrellas para guardar tu valoración.'}</div>${personalRating>0?`<button type="button" class="premium-rating-clear" onclick="setAnimePersonalRating('${safeId}',0)">Quitar calificación</button>`:''}</section>
+  <section class="premium-detail-section premium-personal-rating"><div class="premium-section-title"><div><span class="premium-eyebrow">TU OPINIÓN</span><h3>Calificación personal</h3></div><strong>${personalRating>0?formatPersonalRating(personalRating)+'/5':'Sin calificar'}</strong></div><div class="premium-rating-stars" role="group" aria-label="Calificación personal en incrementos de media estrella">${[1,2,3,4,5].map(star=>{const fill=Math.max(0,Math.min(100,(personalRating-(star-1))*100));return `<button type="button" class="premium-rating-star premium-rating-half-step" style="--star-fill:${fill}%" aria-label="Media estrella hasta ${star}" aria-pressed="${personalRating>=star-0.5}" onclick="setAnimePersonalRating('${safeId}',event.offsetX < this.clientWidth/2 ? ${star-0.5} : ${star})">★</button>`}).join('')}</div><div class="premium-rating-caption">${personalRating>0?'Tu valoración se guarda en este dispositivo.':'Selecciona las estrellas para guardar tu valoración.'}</div>${personalRating>0?`<button type="button" class="premium-rating-clear" onclick="setAnimePersonalRating('${safeId}',0)">Quitar calificación</button>`:''}</section>
   <section class="premium-detail-section"><div class="premium-section-title"><div><span class="premium-eyebrow">INFORMACIÓN</span><h3>Detalles del anime</h3></div></div><div class="premium-info-grid"><div><span>Estado</span><strong>${esc(statusText)}</strong></div><div><span>Tipo</span><strong>${esc(a.type||'Anime')}</strong></div><div><span>Año</span><strong>${esc(a.year||'No disponible')}</strong></div><div><span>Día de emisión</span><strong>${esc(a.airingDay||'No asignado')}</strong></div></div></section>
   <section class="premium-detail-section"><div class="premium-section-title"><div><span class="premium-eyebrow">PERSONALIZACIÓN</span><h3>Mi biblioteca</h3></div></div><div class="field"><label>Estado del anime</label><select class="library-state-select" onchange="setLibraryStatus('${safeId}',this.value)">${['watching','airing','planned','completed','paused'].map(st=>`<option value="${st}" ${a.status===st?'selected':''}>${labelStatus(st)}</option>`).join('')}</select></div><div class="premium-library-actions"><button onclick="toggleLibraryFavorite('${safeId}');openLibraryDetail('${safeId}')">${a.favorite?'♥ Quitar de favoritos':'♡ Añadir a favoritos'}</button><button onclick="toggleFeaturedAnime('${safeId}');openLibraryDetail('${safeId}')">${(profile.featured||[]).includes(id)?'✦ Quitar de destacados':'✦ Destacar en perfil'}</button><button onclick="editAnimeFromDetail('${safeId}')">✎ Editar datos</button><button onclick="recheckAnimeAiring('${safeId}')">↻ Verificar emisión</button><button onclick="closeModal();replaceAnime('${safeId}')">⇄ Reemplazar en agenda</button><button class="danger" onclick="closeModal();deleteAnime('${safeId}')">Eliminar anime</button></div></section>
  </div>
@@ -3329,6 +3359,7 @@ function modal(content,extraClass=''){
  if(extraClass.includes('library-detail-modal')){const scroller=root.querySelector('.library-detail-modal'),arts=root.querySelectorAll('.premium-cinema-image,.premium-cinema-fill'),sticky=root.querySelector('.premium-detail-sticky-title');if(scroller){const fade=()=>{const y=Math.max(0,scroller.scrollTop),artOpacity=Math.max(0,1-y/390),titleProgress=Math.min(1,Math.max(0,(y-55)/105));arts.forEach(art=>{art.style.opacity=String(art.classList.contains('premium-cinema-fill')?artOpacity*.92:artOpacity);});if(sticky){sticky.classList.toggle('is-visible',titleProgress>.08);sticky.style.opacity=String(titleProgress);}};scroller.addEventListener('scroll',fade,{passive:true});fade();}}
 }
 function closeModal(){
+ window.__awActiveDetailId=null;
  const root=document.getElementById('modalRoot');
  if(root)root.innerHTML='';
  if(awModalHistoryOpen&&!awModalClosingFromPop){
@@ -3397,7 +3428,7 @@ function saveSlot(day,index,kind,chosenId){
 function addSlot(day){const empty=firstEmptySlotIndex(day);if(empty>=0){editSlot(day,empty);return}if(!hasFreeCapacity(day)){alert('Este día ya tiene ocupados sus espacios principales. Envía un anime a la lista de espera o libera un espacio.');return}data.schedule[day].push({id:'',ep:''});save();editSlot(day,data.schedule[day].length-1)}
 function editAnime(id){
  const a=anime(id);if(!a)return;
- modal(`<h2>Editar anime</h2><p style="color:var(--muted);font-size:12px">Escribe el título para buscar coincidencias y elegir una portada de AniList.</p><div class="form-grid"><div class="field full manage-anime-search"><label>Título</label><input id="aTitle" autocomplete="off" value="${esc(a.title)}" placeholder="Buscar otro nombre…"><div id="editAnimeSuggestions" class="manage-anime-results"></div><div id="editAnimeSearchStatus" class="manage-search-status">Puedes conservar el título actual o elegir una sugerencia.</div></div><div class="field"><label>Episodios vistos</label><input id="aWatched" type="number" min="0" value="${a.watched}"></div><div class="field"><label>Estado</label><select id="aStatus">${['watching','airing','completed','paused','planned'].map(s=>`<option value="${s}" ${a.status===s?'selected':''}>${labelStatus(s)}</option>`).join('')}</select></div><div class="field"><label>Día de emisión</label><select id="aDay"><option value="">Sin emisión / libre</option>${['lunes','martes','miércoles','jueves','viernes','sábado','domingo'].map(d=>`<option value="${d}" ${a.airingDay===d?'selected':''}>${d}</option>`).join('')}</select></div><div class="field full"><label>URL de portada (opcional)</label><input id="aCover" value="${esc(a.cover||'')}" placeholder="Se rellena al elegir una sugerencia"></div><div class="field full"><label style="display:flex;align-items:center;gap:8px"><input id="aWeeklyFixed" type="checkbox" ${a.weeklyFixed===true?'checked':''} style="width:auto"> Mantener fijo durante la renovación semanal</label><small style="color:var(--muted)">Si está activado, la renovación no cambiará su día ni lo mezclará por variedad.</small></div><div class="field full"><label>Notas</label><input id="aNote" value="${esc(a.note||'')}"></div></div><p class="cover-status">${a.coverMatchTitle?`Portada asociada a: ${esc(a.coverMatchTitle)} · Fuente: AniList`:a.cover?'Portada personalizada':'Todavía no hay portada asociada.'}</p><div class="modal-actions" style="justify-content:space-between"><button class="danger" onclick="deleteAnime('${id}')">Eliminar</button><button class="subtle" onclick="closeModal()">Cancelar</button><button class="primary" onclick="saveAnime('${id}')">Guardar cambios</button></div>`);
+ modal(`<h2>Editar anime</h2><p style="color:var(--muted);font-size:12px">Escribe el título para buscar coincidencias y elegir una portada de AniList.</p><div class="form-grid"><div class="field full manage-anime-search"><label>Título</label><input id="aTitle" autocomplete="off" value="${esc(a.title)}" placeholder="Buscar otro nombre…"><div id="editAnimeSuggestions" class="manage-anime-results"></div><div id="editAnimeSearchStatus" class="manage-search-status">Puedes conservar el título actual o elegir una sugerencia.</div></div><div class="field"><label>Episodios vistos</label><input id="aWatched" type="number" min="0" value="${a.watched}"></div><div class="field"><label>Episodios totales</label><input id="aEpisodes" type="number" min="0" step="1" value="${Number(a.episodes||a.totalEpisodes)||''}" placeholder="Ej. 24"><small style="color:var(--muted)">Corrige el total si las fuentes no lo detectan.</small></div><div class="field"><label>Estado</label><select id="aStatus">${['watching','airing','completed','paused','planned'].map(s=>`<option value="${s}" ${a.status===s?'selected':''}>${labelStatus(s)}</option>`).join('')}</select></div><div class="field"><label>Día de emisión</label><select id="aDay"><option value="">Sin emisión / libre</option>${['lunes','martes','miércoles','jueves','viernes','sábado','domingo'].map(d=>`<option value="${d}" ${a.airingDay===d?'selected':''}>${d}</option>`).join('')}</select></div><div class="field full"><label>URL de portada (opcional)</label><input id="aCover" value="${esc(a.cover||'')}" placeholder="Se rellena al elegir una sugerencia"></div><div class="field full"><label style="display:flex;align-items:center;gap:8px"><input id="aWeeklyFixed" type="checkbox" ${a.weeklyFixed===true?'checked':''} style="width:auto"> Mantener fijo durante la renovación semanal</label><small style="color:var(--muted)">Si está activado, la renovación no cambiará su día ni lo mezclará por variedad.</small></div><div class="field full"><label>Notas</label><input id="aNote" value="${esc(a.note||'')}"></div></div><p class="cover-status">${a.coverMatchTitle?`Portada asociada a: ${esc(a.coverMatchTitle)} · Fuente: AniList`:a.cover?'Portada personalizada':'Todavía no hay portada asociada.'}</p><div class="modal-actions" style="justify-content:space-between"><button class="danger" onclick="deleteAnime('${id}')">Eliminar</button><button class="subtle" onclick="closeModal()">Cancelar</button><button class="primary" onclick="saveAnime('${id}')">Guardar cambios</button></div>`);
  setupManageAnimeSearch('aTitle','editAnimeSuggestions','editAnimeSearchStatus',(item)=>{
   const title=document.getElementById('aTitle'),cover=document.getElementById('aCover');
   title.value=item.title?.english||item.title?.userPreferred||item.title?.romaji||item.title?.native||'';
@@ -3411,6 +3442,9 @@ function saveAnime(id){
  const titleInput=document.getElementById('aTitle');
  a.title=titleInput.value.trim()||a.title;
  a.watched=Math.max(0,Number(document.getElementById('aWatched').value)||0);
+ const manualTotal=Math.max(0,Math.floor(Number(document.getElementById('aEpisodes')?.value)||0));
+ if(manualTotal>0){a.episodes=manualTotal;a.totalEpisodes=manualTotal;a.episodesManual=true;a.episodeCountSource='Edición manual';a.episodeCountCheckedAt=new Date().toISOString();}
+ else{delete a.episodes;delete a.totalEpisodes;delete a.episodesManual;delete a.episodeCountSource;delete a.episodeCountCheckedAt;}
  a.status=document.getElementById('aStatus').value;a.airingDay=document.getElementById('aDay').value;
  a.cover=document.getElementById('aCover').value.trim();a.note=document.getElementById('aNote').value.trim();a.weeklyFixed=!!document.getElementById('aWeeklyFixed')?.checked;
  if(titleInput.dataset.anilistId){a.coverSource='AniList';a.coverSourceId=titleInput.dataset.anilistId;a.coverMatchTitle=titleInput.dataset.anilistMatch||a.title;}
@@ -4549,6 +4583,14 @@ body[data-global-theme] textarea{accent-color:var(--theme-accent)}
 </style>
 <style id="fixed-extras-management-v1">
 .fixed-extras-config-modal{max-height:88dvh;overflow:auto}.fixed-manage-intro{font-size:13px;color:var(--muted)}.fixed-manage-list{display:grid;gap:12px}.fixed-manage-day{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}.fixed-manage-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.fixed-manage-head label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.fixed-manage-head input{width:64px;padding:7px}.fixed-manage-cards{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.fixed-manage-card{position:relative;width:66px;height:88px;border-radius:10px;filter:drop-shadow(0 5px 9px #0005)}.fixed-manage-card img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid #ffffff20}.fixed-manage-remove{position:absolute;right:-8px;top:-8px;width:25px;height:25px;display:grid;place-items:center;padding:0;border-radius:9px!important;background:rgba(24,28,43,.94)!important;color:#ffd7e0!important;border:1px solid rgba(255,130,157,.58)!important;box-shadow:0 3px 10px #0008;backdrop-filter:blur(8px);font-size:19px;line-height:1;transition:transform .16s ease,background .16s ease,border-color .16s ease}.fixed-manage-remove span{display:block;transform:translateY(-1px)}.fixed-manage-remove:hover{transform:scale(1.08);background:#74354b!important;border-color:#ff9bb1!important}.fixed-manage-remove:active{transform:scale(.94)}.fixed-manage-add{width:100%;min-height:38px;border-style:dashed!important;border-color:#626b8c!important;border-radius:11px!important}.fixed-manage-add:disabled{opacity:.42;cursor:not-allowed}.fixed-manage-day>button{width:100%}
+</style>
+<style id="v95-31-half-stars-and-episode-total">
+.premium-rating-half-step{color:transparent!important;background:linear-gradient(90deg,#ffc857 var(--star-fill),#85899e var(--star-fill))!important;-webkit-background-clip:text!important;background-clip:text!important;text-shadow:none!important;min-width:34px}
+.premium-rating-half-step:active{transform:scale(.88)}
+.premium-progress-unknown{padding:13px;border:1px dashed var(--line);border-radius:11px;color:var(--muted);font-size:12px;background:var(--panel2)}
+.premium-progress-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+.premium-progress-tools small{color:var(--muted);font-size:10px}
+.premium-progress-tools button{font-size:11px;padding:6px 9px}
 </style>
 </body>
 </html>

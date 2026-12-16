@@ -9,7 +9,10 @@ const normalizePersonalRating = new Function('value', match[1]);
 
 assert.equal(normalizePersonalRating(0), 0);
 assert.equal(normalizePersonalRating(1), 1);
-assert.equal(normalizePersonalRating(3.6), 4);
+assert.equal(normalizePersonalRating(3.6), 3.5);
+assert.equal(normalizePersonalRating(3.75), 4);
+assert.equal(normalizePersonalRating(4.25), 4.5);
+assert.equal(normalizePersonalRating(4.5), 4.5);
 assert.equal(normalizePersonalRating(5), 5);
 assert.equal(normalizePersonalRating(9), 5);
 assert.equal(normalizePersonalRating(-2), 0);
@@ -17,5 +20,9 @@ assert.equal(normalizePersonalRating('no válido'), 0);
 
 assert.match(html, /CALIFICACIÓN DE LA COMUNIDAD/);
 assert.match(html, /media\?\.averageScore\|\|media\?\.meanScore/);
-assert.match(html, /setAnimePersonalRating\('\$\{safeId\}',\$\{star\}\)/);
-console.log('Pruebas de calificación personal y puntuación de comunidad aprobadas.');
+assert.match(html, /event\.offsetX < this\.clientWidth\/2/);
+assert.match(html, /a\.episodesManual=true/);
+assert.match(html, /async function refreshAnimeEpisodeTotal/);
+assert.match(html, /Total no disponible/);
+assert.match(html, /id="aEpisodes"/);
+console.log('Pruebas de calificación en medias estrellas y recuperación del total de episodios aprobadas.');
