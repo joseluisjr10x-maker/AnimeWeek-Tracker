@@ -3695,6 +3695,7 @@ async function resetAgendaToAiringOnly(){
   const nextSchedule=Object.fromEntries(days.map(day=>[day,Array.from({length:Math.max(0,Number(capacities[day])||0)},()=>({id:'',ep:''}))]));
   const preserved=new Set(),queued=[];
   for(const a of resolved){
+   if(['completed','dropped'].includes(String(a.status||'').toLowerCase())){queued.push({id:a.id,reason:'agenda-reset'});continue;}
    const airingDay=aniListConfirmedDay(a);
    if(!airingDay||!days.includes(airingDay)){
     queued.push({id:a.id,reason:String(a.anilistStatus||'').toUpperCase()==='RELEASING'?'airing':'agenda-reset'});
