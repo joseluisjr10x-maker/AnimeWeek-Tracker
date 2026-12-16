@@ -67,8 +67,9 @@ context.prepareAiringAnchor(proposal, 'existing', 'miércoles', 4, 3, {lunes:1,m
 context.restoreMissingWeeklyAssignments(proposal, proposal.protectedAssignments);
 context.promoteWaitlistIntoProposal(proposal, context.data.waitlist, {lunes:1,martes:1,miércoles:1,jueves:1,viernes:0,sábado:0,domingo:0});
 assert((proposal.schedule.lunes||[]).some(x=>x.id==='existing'), 'La asignación previa se conserva');
-assert((proposal.schedule.jueves||[]).some(x=>x.id==='waiting'), 'La lista de espera solo usa el día libre');
-assert.strictEqual(proposal.waitlist.length, 0);
+assert((proposal.schedule.jueves||[]).some(x=>x.id==='waiting'), 'La lista de espera original solo usa el día libre');
+assert((proposal.waitlist||[]).some(x=>x.id==='blocker'), 'El anime desplazado permanece en espera si ya no queda otro espacio');
+assert.strictEqual(proposal.waitlist.length, 1);
 assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal, proposal.protectedAssignments)), []);
 
 // A12: recuperar una asignación desaparecida y bloquear una propuesta inconsistente.
