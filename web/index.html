@@ -2449,7 +2449,13 @@ function validateWeeklyProposal(proposal,protectedAssignments=[]){
    daySeen.add(slot.id);
   }
  }
- for(const item of protectedAssignments){if(!scheduled.has(item.id))errors.push(`${anime(item.id)?.title||item.id} quedó sin asignación semanal.`);}
+ for(const item of protectedAssignments){if(!scheduled.has(item.id)&&!(proposal?.waitlist||[]).some(entry=>entry?.id===item.id))errors.push(`${anime(item.id)?.title||item.id} quedó sin asignación semanal ni lista de espera.`);}
+ for(const [id,info] of Object.entries(proposal?.airingInfo||{})){
+  if(!(Number(info?.nextEpisode)>0)||!info?.targetDay)continue;
+  const anchor=(proposal.schedule?.[info.targetDay]||[]).find(slot=>slot?.id===id);
+  if(!anchor)errors.push(`${anime(id)?.title||id} tiene emisión confirmada el ${info.targetDay}, pero no quedó asignado ese día.`);
+  else if(slotEpisodeNumber(anchor)!==Number(info.nextEpisode))errors.push(`${anime(id)?.title||id} no conserva el episodio ${info.nextEpisode} en su día de emisión confirmado.`);
+ }
  for(const entry of proposal?.waitlist||[]){
   const id=entry?.id;if(!id)continue;
   if(queueSeen.has(id))errors.push(`La lista de espera contiene duplicado: ${anime(id)?.title||id}.`);
