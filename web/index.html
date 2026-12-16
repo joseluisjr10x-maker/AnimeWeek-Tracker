@@ -2508,8 +2508,11 @@ async function previewWeeklyRenewal(manual=false){
     if(!media){proposal.unmatched.push(a.title);continue;}
     proposal.animeUpdates=proposal.animeUpdates||{};
     const totalEpisodes=Math.max(0,Number(media.episodes)||0);
-    if(media.status==='FINISHED'&&a.status!=='completed')proposal.finished.push(a.title);
-    if(media.status!=='RELEASING'&&!media.nextAiringEpisode&&!(media.futureSchedule?.nodes||[]).some(n=>Number(n.airingAt)>Math.floor(Date.now()/1000))){
+    // Consultar primero el calendario global: una emisión confirmada allí prevalece
+    // sobre estados incompletos o inconsistentes de la ficha individual.
+    const calendarAiring=calendarEntryForAnime(a);
+    if(media.status==='FINISHED'&&!calendarAiring&&a.status!=='completed')proposal.finished.push(a.title);
+    if(!calendarAiring&&media.status!=='RELEASING'&&!media.nextAiringEpisode&&!(media.futureSchedule?.nodes||[]).some(n=>Number(n.airingAt)>Math.floor(Date.now()/1000))){
      proposal.animeUpdates[id]={...(proposal.animeUpdates[id]||{}),...(totalEpisodes?{episodes:totalEpisodes}:{}),status:a.status==='airing'?'watching':a.status,airingDay:'',nextLabel:`Episodio ${Math.max(0,Number(a.watched)||0)+1}`,nextAiringAt:0};
      await new Promise(resolve=>setTimeout(resolve,120));continue;
     }
@@ -2519,7 +2522,6 @@ async function previewWeeklyRenewal(manual=false){
     proposal.latestAiredById[id]=latestAired;
     if(latestAired>Math.max(0,Number(a.watched)||0))proposal.behindAiringIds.push(id);
     const nodes=allSchedule.filter(n=>Number(n.airingAt)>now-3600).sort((x,y)=>Number(x.airingAt)-Number(y.airingAt));
-    const calendarAiring=calendarEntryForAnime(a);
     const airing=calendarAiring||media.nextAiringEpisode||nodes[0]||null;
     proposal.animeUpdates[id]={...(proposal.animeUpdates[id]||{}),status:'airing',airingDay:airing&&Number(airing.airingAt)?airingDayFromTimestamp(airing.airingAt):(a.airingDay||''),airingDetectedAt:new Date().toISOString(),nextLabel:airing&&Number(airing.episode)?`Episodio ${Number(airing.episode)}`:(a.nextLabel||''),nextAiringAt:Number(airing?.airingAt)||0,...(totalEpisodes?{episodes:totalEpisodes}:{})};
     if(!airing||!Number(airing.airingAt)||!Number(airing.episode)){
