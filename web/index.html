@@ -1326,12 +1326,12 @@ function renderWeek(){
   const a=anime(x.id),c=a?.colors||['#51427d','#267e92'],key=`fixed-${i}`,done=isTrackedDone(key);
   return `<div class="fixed-card ${done?'done':''}" style="--c1:${esc(c[0])};--c2:${esc(c[1])}"><div class="extra-cover">${a?.cover?`<img loading="lazy" src="${esc(a.cover)}" alt="Portada de ${esc(a.title)}" onerror="this.remove()">`:''}</div><div class="extra-copy"><span class="tag">${x.day} · EXTRA FIJO</span><strong>${esc(a?.title||'Anime eliminado')}</strong><small>${esc(x.ep)}</small>${done?'<small class="progress-feedback">Episodio registrado ✓</small>':''}</div><div class="extra-actions"><button class="${done?'is-done':'primary'}" onclick="toggleFixed(${i})">${done?'↶ Desmarcar':'✓ Marcar visto'}</button><button class="subtle" onclick="editFixed(${i})">Cambiar episodio</button>${a?`<button class="subtle" onclick="editAnime('${a.id}')">Portada / editar</button>`:''}</div></div>`;
  }).join('');
- document.getElementById('optionalGrid').innerHTML=optional.map(id=>{
+ const optionalGrid=document.getElementById('optionalGrid');
+ if(optionalGrid)optionalGrid.innerHTML=optional.map(id=>{
   const a=anime(id);if(!a)return '';
   const c=a.colors||['#51427d','#267e92'],key=`optional-${id}`,done=isTrackedDone(key);
   return `<div class="optional-card ${done?'done':''}" style="--c1:${esc(c[0])};--c2:${esc(c[1])}"><div class="extra-cover"><img loading="lazy" src="${esc(a.cover||'')}" alt="Portada de ${esc(a.title)}" ${a.cover?'':'style="display:none"'} onerror="this.remove()"></div><div class="extra-copy"><span class="tag">OPCIONAL · DOMINGO</span><strong>${esc(a.title)}</strong><small>Episodio ${a.watched+1}</small>${done?'<small class="progress-feedback">Episodio registrado ✓</small>':''}</div><div class="extra-actions"><button class="${done?'is-done':'primary'}" onclick="toggleOptional('${id}')">${done?'↶ Desmarcar':'✓ Marcar visto'}</button><button class="subtle" onclick="editAnime('${id}')">Editar</button></div></div>`;
- }).join('');
- const waitlist=data.waitlist||[];
+
  const countNode=document.getElementById('waitlistCount');if(countNode)countNode.textContent=`${waitlist.length} en espera`;
  const queueNode=document.getElementById('waitlistPanel');
  if(queueNode)queueNode.innerHTML=waitlist.length?waitlist.map((entry,index)=>{
@@ -3454,13 +3454,13 @@ function applyVisualReplace(oldId,newId){
  if(!oldDay){alert('Este anime no tiene un espacio principal asignado.');closeModal();return}
  const plan=prepareAgendaReplacement(oldId,oldDay);
  if(plan.action==='protect'){alert('Este anime tiene una emisión confirmada y no puede ser desplazado.');return}
- const oldSlots=data.schedule[oldDay]||[],oldIndex=oldSlots.findIndex(slot=>slot?.id===oldId);
- if(oldIndex<0){alert('No se pudo localizar la asignación original.');return}
+ const oldSlots=data.schedule[oldDay]||[];
+ if(!oldSlots.some(slot=>slot?.id===oldId)){alert('No se pudo localizar la asignación original.');return}
  // Si el elegido ya estaba en la agenda, liberar su asignación anterior para evitar duplicados.
  for(const day of WEEK_DAYS){const slots=data.schedule[day]||[];for(let i=slots.length-1;i>=0;i--){if(slots[i]?.id===newId)slots.splice(i,1);}}
  const targetSlots=data.schedule[oldDay]||(data.schedule[oldDay]=[]);
- const safeIndex=Math.min(oldIndex,targetSlots.length);
- targetSlots.splice(safeIndex,0,{id:newId,ep:`Episodio ${(Number(chosen.watched)||0)+1}`});
+ const targetIndex=targetSlots.findIndex(slot=>slot?.id===oldId);
+ targetSlots.splice(targetIndex,1,{id:newId,ep:`Episodio ${(Number(chosen.watched)||0)+1}`});
  data.waitlist=(data.waitlist||[]).filter(x=>x.id!==newId);
  if(plan.action==='queue-old')queueRemovedAgendaAnime(oldId,'replaced-from-agenda');
  promoteWaitingQueue();save();closeModal();
