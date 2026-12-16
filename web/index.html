@@ -2412,7 +2412,10 @@ function restoreMissingWeeklyAssignments(proposal,protectedAssignments){
 }
 function promoteWaitlistIntoProposal(proposal,queuedEntries,capacities){
  const days=WEEK_DAYS,ranked=[],seenQueue=new Set(),remaining=[];
- for(const [index,entry] of (queuedEntries||[]).entries()){
+ // Combinar la cola original con los animes desplazados por prioridad de emisión.
+ // Si solo usamos queuedEntries, se perderían los desplazados añadidos durante esta misma propuesta.
+ const combinedQueue=[...(queuedEntries||[]),...(proposal.waitlist||[])];
+ for(const [index,entry] of combinedQueue.entries()){
   const id=entry?.id;if(!id||seenQueue.has(id))continue;seenQueue.add(id);
   const a=anime(id);if(!a)continue;
   ranked.push({entry,index,a,airingDay:aniListConfirmedDay(a)});
