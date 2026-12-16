@@ -3180,7 +3180,7 @@ function prepareAgendaReplacement(oldId,oldDay){
  if(plan.action==='protect')return plan;
  if(plan.action==='move-old'){
   const slots=data.schedule[oldDay]||[],index=slots.findIndex(slot=>slot?.id===oldId);
-  if(index>=0){const oldSlot={...slots[index]};slots.splice(index,1);(data.schedule[plan.day]||(data.schedule[plan.day]=[])).push(oldSlot);return {...plan,slot:oldSlot};}
+  if(index>=0){const oldSlot={...slots[index]},target=data.schedule[plan.day]||(data.schedule[plan.day]=[]),empty=target.findIndex(slot=>!slot?.id||!anime(slot.id));if(empty>=0)target[empty]=oldSlot;else target.push(oldSlot);return {...plan,slot:oldSlot};}
  }
  return {action:'queue-old'};
 }
