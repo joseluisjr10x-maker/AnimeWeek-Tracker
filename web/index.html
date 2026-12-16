@@ -1308,8 +1308,8 @@ function renderWeek(){
   const arr=data.schedule[day]||[],count=arr.length;
   return `<section data-day="${day}" class="day ${day==='domingo'?'sun':day==='sábado'?'sat':''} ${day===(window.selectedWeekDay||today)?'active-day':''}"><div class="day-head"><h3>${day}</h3><span class="count">${arr.filter((s,i)=>!isTrackedDone(`main-${day}-${i}`)).length}/${count} pendientes</span></div><div class="agenda-poster-rail">${arr.map((s,i)=>slotHTML(s,day,i)).join('')}</div><div class="day-note">${day==='domingo'?'Estrenos + extras opcionales abajo.':(['lunes','martes','miércoles','jueves'].includes(day)?'Extra fijo separado abajo.':'Respeta los días de emisión.')}</div><button class="subtle" style="width:100%;font-size:11px;padding:7px" onclick="addSlot('${day}')">＋ Añadir espacio</button></section>`;
  }).join('');
- document.getElementById('fixedGrid').innerHTML=fixed.map((x,i)=>{
-  const a=anime(x.id),c=a?.colors||['#51427d','#267e92'],key=`fixed-${i}`,done=isTrackedDone(key);
+ document.getElementById('fixedGrid').innerHTML=fixed.map((x,i)=>({x,i})).filter(({x})=>anime(x.id)&&!fixedAnimeIsAiring(anime(x.id))).map(({x,i})=>{
+  const a=anime(x.id),c=a?.colors||['#51427d','#267e92'],key=`fixed-${String(x.day).toLowerCase()}-${x.id}`,done=isTrackedDone(key);
   return `<div class="fixed-card ${done?'done':''}" style="--c1:${esc(c[0])};--c2:${esc(c[1])}"><div class="extra-cover">${a?.cover?`<img loading="lazy" src="${esc(a.cover)}" alt="Portada de ${esc(a.title)}" onerror="this.remove()">`:''}</div><div class="extra-copy"><span class="tag">${x.day} · EXTRA FIJO</span><strong>${esc(a?.title||'Anime eliminado')}</strong><small>${esc(x.ep)}</small>${done?'<small class="progress-feedback">Episodio registrado ✓</small>':''}</div><div class="extra-actions"><button class="${done?'is-done':'primary'}" onclick="toggleFixed('${String(x.day).toLowerCase()}','${esc(x.id)}')">${done?'↶ Desmarcar':'✓ Marcar visto'}</button><button class="subtle" onclick="editFixed(${i})">Cambiar episodio</button>${a?`<button class="subtle" onclick="editAnime('${a.id}')">Portada / editar</button>`:''}</div></div>`;
  }).join('');
  document.getElementById('optionalGrid').innerHTML=optional.map(id=>{
@@ -1695,7 +1695,7 @@ function renderPremiumHome(){
 function getTodayPlanItems(day=getTodayName()){
  const main=(data.schedule?.[day]||[]).map((slot,index)=>({...slot,index,kind:'main'}));
  const extras=(fixed||[]).map((slot,index)=>({...slot,index,day:String(slot.day||'').toLowerCase()}))
-  .filter(slot=>slot.day===day&&anime(slot.id))
+  .filter(slot=>slot.day===day&&anime(slot.id)&&!fixedAnimeIsAiring(anime(slot.id)))
   .map(slot=>({...slot,kind:'fixed',label:'Extra fijo'}));
  const optionalItems=day==='domingo'?(optional||[]).map((id,index)=>({id,ep:'Episodio '+((anime(id)?.watched||0)+1),index,kind:'optional',label:'Extra opcional'})).filter(slot=>anime(slot.id)):[];
  return [...main,...extras,...optionalItems];
