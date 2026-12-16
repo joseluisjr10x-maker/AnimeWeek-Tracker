@@ -2714,7 +2714,7 @@ async function previewWeeklyReorganization(){
 }
 function applyWeeklyReorganization(){
  const p=window.__weeklyReorganizationProposal;if(!p){closeModal();return;}
- if(!confirm(`¿Aplicar la reorganización de la semana actual? Se moverán ${p.dayMoves.length} asignaciones, se actualizarán ${p.updates.length} etiquetas y se rellenarán ${p.filledSlots?.length||0} espacios con episodios de animes que ya están en la semana. No se repetirá un anime en el mismo día. El progreso visto se conservará.`))return;
+ if(!confirm(`¿Aplicar la reorganización de la semana actual? Se moverán ${p.dayMoves.length} asignaciones, se actualizarán ${p.updates.length} etiquetas y se rellenarán ${p.filledSlots?.length||0} espacios con episodios disponibles de la semana y, si hace falta, animes compatibles de la lista de espera. No se repetirá un anime en el mismo día. El progreso visto se conservará.`))return;
  data.schedule=p.schedule;
  // Recalcula las marcas visuales por anime para que no se transfieran accidentalmente a otro slot.
  const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
