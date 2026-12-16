@@ -36,7 +36,7 @@ async function main() {
     between('function fixedAnimeIsAiring(a){','// Restore fixed extras and per-day caps')+
     between("function visualPickerCandidates(mode='agenda'){",'function visualPickerCard(a,selectedId){')+
     between('async function saveSlot(day,index,kind,chosenId){','function addSlot(day){')+
-    between('function getTodayPlanItems(day=getTodayName()){','function renderHome(){'),
+    between('function getCurrentFixedExtras(){','function renderHome(){'),
     context
   );
   const run=code=>vm.runInContext(code,context);
