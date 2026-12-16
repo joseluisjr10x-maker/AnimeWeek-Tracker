@@ -15,6 +15,7 @@ async function main() {
   const library={
     queued:{id:'queued',title:'En espera',status:'planned',watched:2,episodes:12,episodeMetadataSource:'AniList',totalEpisodesKnown:true,airedEpisodesKnown:true,airedEpisodes:12},
     scheduled:{id:'scheduled',title:'En agenda',status:'watching',watched:4,episodes:12,episodeMetadataSource:'AniList',totalEpisodesKnown:true,airedEpisodesKnown:true,airedEpisodes:12},
+    watching:{id:'watching',title:'Viendo sin asignar',status:'watching',watched:3,episodes:12,episodeMetadataSource:'AniList',totalEpisodesKnown:true,airedEpisodesKnown:true,airedEpisodes:12},
     airing:{id:'airing',title:'En emisión',status:'airing',watched:1},
     completed:{id:'completed',title:'Terminado',status:'completed',watched:12}
   };
@@ -46,11 +47,12 @@ async function main() {
   assert.equal(context.fixedExtrasDraft.items[0].day,'lunes');
   assert.equal(run('fixedAnimeEligible(anime("queued"))'),true);
   assert.equal(run('fixedAnimeEligible(anime("scheduled"))'),true);
+  assert.equal(run('fixedAnimeEligible(anime("watching"))'),true,'Todo anime con estado Viendo debe ser elegible aunque no esté asignado ni en espera');
   assert.equal(run('fixedAnimeEligible(anime("airing"))'),false);
   assert.equal(run('fixedAnimeEligible(anime("completed"))'),false);
   assert.equal(run('fixedAnimeIsAiring({id:"stale",status:"airing",anilistStatus:"FINISHED"})'),false,'AniList finalizado prevalece sobre el estado local antiguo');
   assert.equal(run('fixedAnimeIsAiring({id:"future",status:"planned",anilistStatus:"NOT_YET_RELEASED"})'),true,'Un anime aún no estrenado no puede ser extra fijo');
-  assert.deepEqual(Array.from(run('visualPickerCandidates("fixed").map(a=>a.id)')),['queued','scheduled']);
+  assert.deepEqual(Array.from(run('visualPickerCandidates("fixed").map(a=>a.id)')),['queued','scheduled','watching']);
   await run('saveSlot("martes",0,"main","scheduled")');
   assert.equal(data.schedule.lunes[0].id,'','El anime elegido sale de su espacio anterior');
   assert.equal(data.schedule.martes[0].id,'scheduled','El anime se mueve al nuevo espacio sin duplicarse');
@@ -68,6 +70,13 @@ async function main() {
   run('acceptFixedDraftAnime("lunes","queued")');
   assert.equal(context.fixedExtrasDraft.items.length,1);assert.equal(context.fixedExtrasDraft.items[0].id,'queued');
   assert.equal(closed,0);assert.equal(shown,1);
+
+  // Guardar extras asignados al martes debe persistir exactamente el día y el anime seleccionado.
+  context.fixedExtrasDraft={items:[{day:'martes',id:'watching',ep:'Episodio 4'}],limits:Object.fromEntries(days.map(d=>[d,2]))};
+  for(const day of days)dom.set('fixedLimit-'+day,{value:'2'});
+  run('saveFixedExtrasConfig()');
+  assert.ok(context.fixed.some(x=>x.day==='martes'&&x.id==='watching'),'El extra del martes debe guardarse');
+  assert.ok(JSON.parse(stored.get('animeweek-fixed-extras-v1')).some(x=>x.day==='martes'&&x.id==='watching'),'El extra del martes debe persistirse en almacenamiento');
 
   context.fixed=[{day:'lunes',id:'scheduled',ep:'Episodio 5'},{day:'lunes',id:'queued',ep:'Episodio 3'},{day:'martes',id:'airing',ep:'Episodio 2'},{day:'domingo',id:'queued',ep:'Episodio 4'}];
   context.getTodayName=()=>'lunes';
