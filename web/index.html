@@ -3348,7 +3348,7 @@ function saveSlot(day,index,kind,chosenId){
   const targetSlots=data.schedule[day]||(data.schedule[day]=[]),previousSlot=targetSlots[index]||{id:'',ep:''},previous=previousSlot.id;
   const sourceDay=WEEK_DAYS.find(d=>(data.schedule[d]||[]).some((slot,i)=>slot?.id===id&&!(d===day&&i===index)));
   const sourceIndex=sourceDay?(data.schedule[sourceDay]||[]).findIndex((slot,i)=>slot?.id===id&&!(sourceDay===day&&i===index)):-1;
-  if(previous&&previous!==id&&aniListConfirmedDay(anime(previous))===day){alert('Este anime tiene una emisión confirmada en este día y no puede ser desplazado.');return;}
+  if(previous&&previous!==id&&(anime(previous)?.status==='airing'||aniListConfirmedDay(anime(previous))===day)){alert('Este anime tiene una emisión activa o confirmada y no puede ser desplazado.');return;}
   if(sourceDay&&sourceIndex>=0){
    const sourceSlots=data.schedule[sourceDay],sourceSlot={...sourceSlots[sourceIndex]},targetKey=`main-${day}-${index}`,sourceKey=`main-${sourceDay}-${sourceIndex}`;
    sourceSlots[sourceIndex]=previous?{...previousSlot}:{id:'',ep:''};
