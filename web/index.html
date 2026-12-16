@@ -2228,7 +2228,18 @@ function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capac
   return;
  }
  proposal.schedule[target].push({id,ep:`Episodio ${Number(nextEpisode)}`});
- if(oldLocations.length&&oldLocations[0].day!==target){proposal.dayMoves.push({id,title:anime(id)?.title||id,from:oldLocations[0].day,to:target,reason:`Se actualizó el anclaje al episodio ${Number(nextEpisode)} sin desplazar otros animes.`});}
+ // Conservar los episodios atrasados ya asignados antes del día de emisión.
+ // Las ubicaciones posteriores al ancla se descartan porque adelantarían la secuencia.
+ const targetIndex=days.indexOf(target);
+ for(const previous of oldLocations){
+  const previousIndex=days.indexOf(previous.day);
+  if(previousIndex<0||previousIndex>=targetIndex)continue;
+  const daySlots=proposal.schedule[previous.day]||(proposal.schedule[previous.day]=[]);
+  if(daySlots.some(slot=>slot?.id===id))continue;
+  if(scheduleCount(proposal.schedule,previous.day)<capacities[previous.day])daySlots.push({...previous.slot});
+  else proposal.dayConflicts.push({id,title:anime(id)?.title||id,from:previous.day,to:previous.day,reason:'El episodio atrasado se conserva como conflicto porque el día ya no tiene capacidad.'});
+ }
+ if(oldLocations.length&&oldLocations[0].day!==target){proposal.dayMoves.push({id,title:anime(id)?.title||id,from:oldLocations[0].day,to:target,reason:`Se actualizó el anclaje al episodio ${Number(nextEpisode)} y se conservaron los episodios atrasados anteriores.`});}
 }
 function normalizeNonAiringSlots(proposal, sourceIds, days){
  const unique=[...new Set((sourceIds||[]).filter(id=>id&&!isEmptyAgendaSlot({id})))];
