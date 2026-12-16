@@ -2191,17 +2191,33 @@ function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capac
  // Si el día está lleno, conserva la asignación previa del propio título (si existe),
  // pero no traslada el próximo episodio a otro día ni desplaza a terceros.
  if(!target||scheduleCount(proposal.schedule,target)>=capacities[target]){
-  // Si el día de emisión está lleno, restaurar todas las ubicaciones previas (una por día).
-  // Restaurar solo la primera podía hacer desaparecer otras asignaciones del mismo anime.
-  const restoredDays=new Set();
-  for(const previous of oldLocations){
-   if(restoredDays.has(previous.day))continue;
-   restoredDays.add(previous.day);
-   const daySlots=proposal.schedule[previous.day]||(proposal.schedule[previous.day]=[]);
-   if(!daySlots.some(x=>x?.id===id))daySlots.push({...previous.slot});
+  // La emisión confirmada tiene prioridad sobre un anime no-emisión cuando el día está lleno.
+  // El anime desplazado se conserva en la lista de espera; nunca se desplaza otra emisión ni un fijo.
+  const targetSlots=proposal.schedule[target]||(proposal.schedule[target]=[]);
+  const replaceIndex=targetSlots.map((slot,index)=>({slot,index})).reverse().find(({slot})=>{
+   if(!slot?.id||slot.id===id)return false;
+   const other=anime(slot.id);
+   return !!other&&!isWeeklyFixedAnime(other)&&!isSpecialExtra(slot.id)&&!proposal.airingInfo?.[slot.id]&&other.status!=='airing';
+  })?.index;
+  if(target&&replaceIndex!==undefined){
+   const displaced=targetSlots.splice(replaceIndex,1)[0],displacedAnime=anime(displaced.id);
+   proposal.waitlist=proposal.waitlist||[];
+   if(!proposal.waitlist.some(entry=>entry?.id===displaced.id))proposal.waitlist.push({id:displaced.id,reason:'airing-priority',addedAt:new Date().toLocaleDateString('es-MX')});
+   proposal.animeUpdates=proposal.animeUpdates||{};
+   proposal.animeUpdates[displaced.id]={...(proposal.animeUpdates[displaced.id]||{}),status:'planned'};
+   proposal.dayConflicts.push({id:displaced.id,title:displacedAnime?.title||displaced.id,from:target,to:'lista de espera',reason:`Se liberó el espacio para ${anime(id)?.title||id}, cuya emisión está confirmada por AniList.`});
+  }else{
+   // Si el día solo contiene emisiones confirmadas o animes fijos, no se rompe su integridad.
+   const restoredDays=new Set();
+   for(const previous of oldLocations){
+    if(restoredDays.has(previous.day))continue;
+    restoredDays.add(previous.day);
+    const daySlots=proposal.schedule[previous.day]||(proposal.schedule[previous.day]=[]);
+    if(!daySlots.some(x=>x?.id===id))daySlots.push({...previous.slot});
+   }
+   proposal.dayConflicts.push({id,title:anime(id)?.title||id,from:oldLocations[0]?.day||'sin asignar',to:targetDay||'sin día',reason:`El día de emisión (${targetDay||'sin confirmar'}) solo contiene emisiones protegidas o animes fijos; se conservaron las asignaciones existentes.`});
+   return;
   }
-  proposal.dayConflicts.push({id,title:anime(id)?.title||id,from:oldLocations[0]?.day||'sin asignar',to:targetDay||'sin día',reason:`El día de emisión (${targetDay||'sin confirmar'}) no tiene capacidad. Se restauraron las asignaciones previas y no se desplazó ningún anime ni se adelantó el próximo episodio a otro día.`});
-  return;
  }
  if(!target||scheduleCount(proposal.schedule,target)>=capacities[target]){
   // Si no había una ubicación anterior, no se fuerza un espacio ni se sobrepasa capacidad.
@@ -2383,6 +2399,8 @@ function restoreMissingWeeklyAssignments(proposal,protectedAssignments){
   const exists=WEEK_DAYS.some(day=>(proposal.schedule[day]||[]).some(slot=>slot?.id===item.id));
   if(exists)continue;
   const a=anime(item.id);if(!a)continue;
+  // Si se desplazó por una emisión confirmada, permanece en espera y no se restaura a la agenda.
+  if((proposal.waitlist||[]).some(entry=>entry?.id===item.id))continue;
   const day=WEEK_DAYS.includes(item.day)?item.day:'lunes';
   const slots=proposal.schedule[day]||(proposal.schedule[day]=[]);
   // No se descarta una asignación previa por capacidad: preservar datos existentes
