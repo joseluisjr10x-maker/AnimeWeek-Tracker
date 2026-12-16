@@ -4,6 +4,8 @@ package com.animeweek.tracker;
 import android.os.Bundle;
 import android.content.Intent;
 
+import androidx.activity.OnBackPressedCallback;
+
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -14,6 +16,30 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Route the physical Android Back button through the same in-app navigation
+        // stack used by the web UI. This closes detail sheets/modals/search first,
+        // returns to Home next, and exits only when the UI explicitly requests it.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() == null || getBridge().getWebView() == null) {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                    return;
+                }
+
+                getBridge().getWebView().evaluateJavascript(
+                        "(function(){"
+                                + "if(typeof window.__animeWeekHandleBack==='function'){window.__animeWeekHandleBack();}"
+                                + "else if(typeof window.__awUnifiedBack==='function'){window.__awUnifiedBack(window.Capacitor?.Plugins?.App);}"
+                                + "else if(window.history.length>1){window.history.back();}"
+                                + "})()",
+                        null
+                );
+            }
+        });
 
         animeWeekBackupBridge = new BackupBridge(this);
         animeWeekUpdateInstaller = new UpdateInstaller(this);
