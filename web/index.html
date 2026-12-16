@@ -2234,7 +2234,7 @@ function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capac
  for(const previous of oldLocations){
   const previousIndex=days.indexOf(previous.day);
   if(previousIndex<0||previousIndex>=targetIndex)continue;
-  const previousEpisode=slotEpisodeNumber(previous.slot);
+  const previousEpisode=Number(String(previous.slot?.ep||'').match(/\\d+/)?.[0])||0;
   if(previousEpisode>0&&previousEpisode>=Number(nextEpisode))continue;
   const daySlots=proposal.schedule[previous.day]||(proposal.schedule[previous.day]=[]);
   if(daySlots.some(slot=>slot?.id===id))continue;
