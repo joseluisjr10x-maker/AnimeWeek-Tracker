@@ -2,7 +2,9 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'web', 'index.html'), 'utf8');
-assert.match(html,/day==='domingo'\?5:1/,'El domingo debe conservar el cupo de cinco extras fijos por defecto');
+assert.match(html,/day==='domingo'\?5:1/,'El límite por defecto del domingo para extras fijos se conserva');
+assert.doesNotMatch(html,/<h2>Extras opcionales · Domingo<\/h2>/,'La sección independiente de extras opcionales del domingo debe retirarse');
+assert.doesNotMatch(html,/id="optionalGrid"/,'No debe quedar el contenedor visual de extras opcionales del domingo');
 assert.match(html,/key\.startsWith\('fixed-'\)\|\|key\.startsWith\('optional-'\)/,'Reorganizar la semana debe preservar las marcas de extras fijos y opcionales');
 function between(start, end) {
   const a = html.indexOf(start), b = html.indexOf(end, a);
@@ -16,6 +18,7 @@ async function main() {
     queued:{id:'queued',title:'En espera',status:'planned',watched:2,episodes:12,episodeMetadataSource:'AniList',totalEpisodesKnown:true,airedEpisodesKnown:true,airedEpisodes:12},
     scheduled:{id:'scheduled',title:'En agenda',status:'watching',watched:4,episodes:12,episodeMetadataSource:'AniList',totalEpisodesKnown:true,airedEpisodesKnown:true,airedEpisodes:12},
     watching:{id:'watching',title:'Viendo sin asignar',status:'watching',watched:3,episodes:12,episodeMetadataSource:'AniList',totalEpisodesKnown:true,airedEpisodesKnown:true,airedEpisodes:12},
+    pending:{id:'pending',title:'Pendiente sin asignar',status:'planned',watched:0,episodes:12,episodeMetadataSource:'AniList',totalEpisodesKnown:true,airedEpisodesKnown:true,airedEpisodes:12},
     airing:{id:'airing',title:'En emisión',status:'airing',watched:1},
     completed:{id:'completed',title:'Terminado',status:'completed',watched:12}
   };
@@ -47,12 +50,14 @@ async function main() {
   assert.equal(context.fixedExtrasDraft.items[0].day,'lunes');
   assert.equal(run('fixedAnimeEligible(anime("queued"))'),true);
   assert.equal(run('fixedAnimeEligible(anime("scheduled"))'),true);
-  assert.equal(run('fixedAnimeEligible(anime("watching"))'),true,'Todo anime con estado Viendo debe ser elegible aunque no esté asignado ni en espera');
+  assert.equal(run('fixedAnimeEligible(anime("watching"))'),true,'Todo anime En progreso debe ser elegible');
+  assert.equal(run('fixedAnimeEligible(anime("pending"))'),true,'Todo anime Pendiente debe ser elegible aunque no esté asignado ni en espera');
   assert.equal(run('fixedAnimeEligible(anime("airing"))'),false);
   assert.equal(run('fixedAnimeEligible(anime("completed"))'),false);
   assert.equal(run('fixedAnimeIsAiring({id:"stale",status:"airing",anilistStatus:"FINISHED"})'),false,'AniList finalizado prevalece sobre el estado local antiguo');
   assert.equal(run('fixedAnimeIsAiring({id:"future",status:"planned",anilistStatus:"NOT_YET_RELEASED"})'),true,'Un anime aún no estrenado no puede ser extra fijo');
-  assert.deepEqual(Array.from(run('visualPickerCandidates("fixed").map(a=>a.id)')),['queued','scheduled','watching']);
+  assert.deepEqual(Array.from(run('visualPickerCandidates("fixed").map(a=>a.id)')),['queued','scheduled','watching','pending']);
+  assert.equal(run('fixedAnimeEligible(anime("airing"))'),false,'Los animes en emisión deben quedar excluidos incluso si están en la agenda');
   await run('saveSlot("martes",0,"main","scheduled")');
   assert.equal(data.schedule.lunes[0].id,'','El anime elegido sale de su espacio anterior');
   assert.equal(data.schedule.martes[0].id,'scheduled','El anime se mueve al nuevo espacio sin duplicarse');
@@ -97,7 +102,7 @@ async function main() {
   const updatedSunday=run('getTodayPlanItems("domingo")');
   assert.ok(updatedSunday.some(x=>x.kind==='fixed'&&x.id==='queued'&&x.ep==='Episodio 3'));
   assert.ok(!updatedSunday.some(x=>x.kind==='fixed'&&x.id==='scheduled'),'No debe conservar extras antiguos fuera de la configuración actual');
-  assert.ok(sunday.every(x=>x.kind==='main'||x.kind==='optional'||x.kind==='fixed'));
-  console.log('OK: extras fijos configurables, límites diarios, elegibilidad y sincronización con Inicio.');
+  assert.ok(sunday.every(x=>x.kind==='main'||x.kind==='fixed'),'El plan del domingo ya no debe insertar extras opcionales');
+  console.log('OK: extras fijos limitados a En progreso/En agenda/Pendientes, exclusión de emisión y retirada de extras opcionales del domingo.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
