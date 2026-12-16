@@ -45,6 +45,8 @@ async function main() {
   assert.equal(run('fixedAnimeEligible(anime("scheduled"))'),true);
   assert.equal(run('fixedAnimeEligible(anime("airing"))'),false);
   assert.equal(run('fixedAnimeEligible(anime("completed"))'),false);
+  assert.equal(run('fixedAnimeIsAiring({id:"stale",status:"airing",anilistStatus:"FINISHED"})'),false,'AniList finalizado prevalece sobre el estado local antiguo');
+  assert.equal(run('fixedAnimeIsAiring({id:"future",status:"planned",anilistStatus:"NOT_YET_RELEASED"})'),true,'Un anime aún no estrenado no puede ser extra fijo');
   assert.deepEqual(Array.from(run('visualPickerCandidates("fixed").map(a=>a.id)')),['queued','scheduled']);
   await run('saveSlot("martes",0,"main","scheduled")');
   assert.equal(data.schedule.lunes[0].id,'','El anime elegido sale de su espacio anterior');
