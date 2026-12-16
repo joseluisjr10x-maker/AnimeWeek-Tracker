@@ -2234,7 +2234,7 @@ function prepareAiringAnchor(proposal,id,targetDay,nextEpisode,latestAired,capac
  for(const previous of oldLocations){
   const previousIndex=days.indexOf(previous.day);
   if(previousIndex<0||previousIndex>=targetIndex)continue;
-  const previousEpisode=Number(String(previous.slot?.ep||'').match(/\\d+/)?.[0])||0;
+  const previousEpisode=Number(String(previous.slot?.ep||'').match(/\d+/)?.[0])||0;
   if(previousEpisode>0&&previousEpisode>=Number(nextEpisode))continue;
   const daySlots=proposal.schedule[previous.day]||(proposal.schedule[previous.day]=[]);
   if(daySlots.some(slot=>slot?.id===id))continue;
@@ -2470,7 +2470,7 @@ function validateWeeklyProposal(proposal,protectedAssignments=[]){
   if(!(Number(info?.nextEpisode)>0)||!info?.targetDay)continue;
   const anchor=(proposal.schedule?.[info.targetDay]||[]).find(slot=>slot?.id===id);
   if(!anchor)errors.push(`${anime(id)?.title||id} tiene emisión confirmada el ${info.targetDay}, pero no quedó asignado ese día.`);
-  else if((Number(String(anchor.ep||'').match(/\\d+/)?.[0])||0)!==Number(info.nextEpisode))errors.push(`${anime(id)?.title||id} no conserva el episodio ${info.nextEpisode} en su día de emisión confirmado.`);
+  else if((Number(String(anchor.ep||'').match(/\d+/)?.[0])||0)!==Number(info.nextEpisode))errors.push(`${anime(id)?.title||id} no conserva el episodio ${info.nextEpisode} en su día de emisión confirmado.`);
  }
  for(const entry of proposal?.waitlist||[]){
   const id=entry?.id;if(!id)continue;
