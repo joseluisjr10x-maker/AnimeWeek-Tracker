@@ -9,6 +9,7 @@ function between(start, end) {
   assert.ok(a >= 0 && b > a, `No se encontró bloque ${start}`);
   return html.slice(a, b);
 }
+// Exercise the home plan against the persisted Extras fijos configuration.
 async function main() {
   const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
   const library={
