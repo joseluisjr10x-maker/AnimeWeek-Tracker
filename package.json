@@ -10,10 +10,11 @@
     "doctor": "cap doctor",
     "test:weekly-integrity": "node tests/weekly-integrity.test.cjs",
     "test:update-center": "node tests/update-center.test.cjs",
-    "test:all": "node tests/weekly-integrity.test.cjs && node tests/update-center.test.cjs && node tests/agenda-priority.test.cjs && npm run test:continuity && npm run test:waitlist",
+    "test:all": "node tests/weekly-integrity.test.cjs && node tests/update-center.test.cjs && node tests/agenda-priority.test.cjs && npm run test:continuity && npm run test:waitlist && npm run test:episode-sequence",
     "test:agenda-priority": "node tests/agenda-priority.test.cjs",
     "test:continuity": "node tests/agenda-continuity.test.cjs",
-    "test:waitlist": "node tests/agenda-waitlist.test.cjs"
+    "test:waitlist": "node tests/agenda-waitlist.test.cjs",
+    "test:episode-sequence": "node tests/agenda-episode-sequence.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
