@@ -2470,7 +2470,7 @@ function validateWeeklyProposal(proposal,protectedAssignments=[]){
   if(!(Number(info?.nextEpisode)>0)||!info?.targetDay)continue;
   const anchor=(proposal.schedule?.[info.targetDay]||[]).find(slot=>slot?.id===id);
   if(!anchor)errors.push(`${anime(id)?.title||id} tiene emisión confirmada el ${info.targetDay}, pero no quedó asignado ese día.`);
-  else if(slotEpisodeNumber(anchor)!==Number(info.nextEpisode))errors.push(`${anime(id)?.title||id} no conserva el episodio ${info.nextEpisode} en su día de emisión confirmado.`);
+  else if((Number(String(anchor.ep||'').match(/\\d+/)?.[0])||0)!==Number(info.nextEpisode))errors.push(`${anime(id)?.title||id} no conserva el episodio ${info.nextEpisode} en su día de emisión confirmado.`);
  }
  for(const entry of proposal?.waitlist||[]){
   const id=entry?.id;if(!id)continue;
