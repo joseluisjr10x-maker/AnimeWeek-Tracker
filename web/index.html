@@ -1306,7 +1306,7 @@ function renderWeek(){
  if(picker)picker.innerHTML=days.map(day=>`<button type="button" data-day="${day}" class="${day===(window.selectedWeekDay||today)?'active':''}" onclick="window.selectedWeekDay='${day}';setWeekDay('${day}')">${day.charAt(0).toUpperCase()+day.slice(1)}${day===today?' · Hoy':''}</button>`).join('');
  document.getElementById('weekGrid').innerHTML=days.map(day=>{
   const arr=data.schedule[day]||[],count=arr.length;
-  return `<section data-day="${day}" class="day ${day==='domingo'?'sun':day==='sábado'?'sat':''} ${day===(window.selectedWeekDay||today)?'active-day':''}"><div class="day-head"><h3>${day}</h3><span class="count">${arr.filter((s,i)=>!isTrackedDone(`main-${day}-${i}`)).length}/${count} pendientes</span></div><div class="agenda-poster-rail">${arr.map((s,i)=>slotHTML(s,day,i)).join('')}</div><div class="day-note">${day==='domingo'?'Estrenos + extras opcionales abajo.':(['lunes','martes','miércoles','jueves'].includes(day)?'Extra fijo separado abajo.':'Respeta los días de emisión.')}</div><button class="subtle" style="width:100%;font-size:11px;padding:7px" onclick="addSlot('${day}')">＋ Añadir espacio</button></section>`;
+  return `<section data-day="${day}" class="day ${day==='domingo'?'sun':day==='sábado'?'sat':''} ${day===(window.selectedWeekDay||today)?'active-day':''}"><div class="day-head"><h3>${day}</h3><span class="count">${arr.filter((s,i)=>!isTrackedDone(`main-${day}-${i}`)).length}/${count} pendientes</span></div><div class="agenda-poster-rail">${arr.map((s,i)=>slotHTML(s,day,i)).join('')}</div><div class="day-note">${day==='domingo'?'Estrenos y episodios programados.':(['lunes','martes','miércoles','jueves'].includes(day)?'Extra fijo separado abajo.':'Respeta los días de emisión.')}</div><button class="subtle" style="width:100%;font-size:11px;padding:7px" onclick="addSlot('${day}')">＋ Añadir espacio</button></section>`;
  }).join('');
  document.getElementById('fixedGrid').innerHTML=fixed.map((x,i)=>{
   const a=anime(x.id),c=a?.colors||['#51427d','#267e92'],key=`fixed-${i}`,done=isTrackedDone(key);
@@ -1689,8 +1689,12 @@ function renderHome(){
  const day=getTodayName();
  document.getElementById('todayChip').textContent=day.charAt(0).toUpperCase()+day.slice(1);
  const todays=(data.schedule[day]||[]).map((slot,index)=>({...slot,index,kind:'main'}));
- if(day==='lunes'||day==='miércoles')todays.push({id:'ippo',ep:fixed[0].day==='Lunes'?'Episodio '+(anime('ippo')?.watched+1):'Episodio '+(anime('ippo')?.watched+1),kind:'fixed',index:day==='lunes'?0:2,label:'Extra fijo'});
- if(day==='martes'||day==='jueves')todays.push({id:'black-clover-old',ep:'Episodio '+((anime('black-clover-old')?.watched||0)+1),kind:'fixed',index:day==='martes'?1:3,label:'Extra fijo'});
+ // Los extras fijos del inicio se leen de la misma configuración editable que usa la agenda semanal.
+ fixed.forEach((item,index)=>{
+  if(String(item.day||'').trim().toLowerCase()!==day)return;
+  if(!anime(item.id))return;
+  todays.push({id:item.id,ep:item.ep||`Episodio ${(Number(anime(item.id)?.watched)||0)+1}`,kind:'fixed',index,label:'Extra fijo'});
+ });
  const target=document.getElementById('todayCarousel');
  target.innerHTML=todays.map((slot,i)=>{
    const a=anime(slot.id);if(!a)return '';
