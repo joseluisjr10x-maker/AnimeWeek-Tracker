@@ -50,6 +50,9 @@ jobs:
       - name: Test personal anime ratings
         run: npm run test:anime-rating
 
+      - name: Test agenda reset safety
+        run: npm run test:agenda-reset
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
