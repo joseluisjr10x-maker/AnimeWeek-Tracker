@@ -5,6 +5,7 @@ on:
     branches:
       - feature/agenda-management-rebuild
       - fix/android-back-gesture-navigation
+      - test/agenda-navigation-v95302
   workflow_dispatch:
 
 permissions:
