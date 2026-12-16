@@ -3379,9 +3379,10 @@ function applyVisualReplace(oldId,newId){
  if(!oldDay){alert('Este anime no tiene un espacio principal asignado. Puedes cambiarlo desde “Mi semana”.');closeModal();return}
  const plan=prepareAgendaReplacement(oldId,oldDay);
  if(plan.action==='protect'){alert('Este anime tiene una emisión confirmada en su día AniList y no puede ser desplazado por un reemplazo manual.');return}
- let replaced=false;
- for(const day of Object.keys(data.schedule)){data.schedule[day]=data.schedule[day].map(slot=>{if(slot.id===oldId&&!replaced){replaced=true;return {...slot,id:newId,ep:`Episodio ${(Number(chosen.watched)||0)+1}`}}return slot})}
- if(!replaced){alert('No se pudo completar el reemplazo.');closeModal();return}
+ const oldSlots=data.schedule[oldDay]||[],oldIndex=oldSlots.findIndex(slot=>slot?.id===oldId);
+ if(oldIndex<0){alert('No se pudo localizar la asignación original.');return}
+ const oldSlot={...oldSlots[oldIndex]};
+ oldSlots[oldIndex]={...oldSlot,id:newId,ep:`Episodio ${(Number(chosen.watched)||0)+1}`};
  data.waitlist=(data.waitlist||[]).filter(x=>x.id!==newId);
  if(plan.action==='queue-old')queueRemovedAgendaAnime(oldId,'replaced-from-agenda');
  promoteWaitingQueue();save();closeModal();
