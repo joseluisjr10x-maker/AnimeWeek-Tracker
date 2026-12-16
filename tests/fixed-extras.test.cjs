@@ -75,6 +75,11 @@ async function main() {
   assert.equal(today.filter(x=>x.kind==='main').length,2);
   const sunday=run('getTodayPlanItems("domingo")');
   assert.ok(sunday.some(x=>x.kind==='fixed'&&x.id==='queued'),'Los extras fijos del domingo deben aparecer en el plan del día');
+  // Plan de hoy debe reflejar la herramienta nueva, incluso si cambió desde otra vista.
+  stored.set('animeweek-fixed-extras-v1',JSON.stringify([{day:'domingo',id:'queued',ep:'Episodio 3'}]));
+  const updatedSunday=run('getTodayPlanItems("domingo")');
+  assert.ok(updatedSunday.some(x=>x.kind==='fixed'&&x.id==='queued'&&x.ep==='Episodio 3'));
+  assert.ok(!updatedSunday.some(x=>x.kind==='fixed'&&x.id==='scheduled'),'No debe conservar extras antiguos fuera de la configuración actual');
   assert.ok(sunday.every(x=>x.kind==='main'||x.kind==='optional'||x.kind==='fixed'));
   console.log('OK: extras fijos configurables, límites diarios, elegibilidad y sincronización con Inicio.');
 }
