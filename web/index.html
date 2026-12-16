@@ -1055,6 +1055,22 @@ body[data-global-theme="dayofdead"] .home-profile{background:radial-gradient(cir
 @media(max-width:380px){.premium-community-rating{align-items:flex-start;flex-direction:column}.premium-community-rating small{text-align:left;max-width:100%}}
 </style>
 
+<style id="v95-31-anime-recommendations">
+.library-detail-modal .anime-recommendations-panel{margin:0 0 24px;padding:17px 15px 15px;border:1px solid #ffffff16;border-radius:18px;background:linear-gradient(145deg,#171a28,#10131d);overflow:hidden}
+.library-detail-modal .anime-recommendations-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:13px}
+.library-detail-modal .anime-recommendations-head h3{margin:0;color:#fff;font-size:19px}
+.library-detail-modal .anime-recommendations-head p{margin:4px 0 0;color:#aeb4c8;font-size:12px}
+.library-detail-modal .anime-recommendations-count{flex:none;padding:5px 8px;border:1px solid #4b456e;border-radius:99px;background:#27213d;color:#d8caff;font-size:10px;font-weight:800}
+.library-detail-modal .anime-recommendations-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,18%);gap:11px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:2px 2px 12px;scrollbar-width:thin;scrollbar-color:#65558f #171a28}
+.library-detail-modal .anime-recommendation-card{min-width:0;scroll-snap-align:start}
+.library-detail-modal .anime-recommendation-open{display:block;width:100%;padding:0;overflow:hidden;border:1px solid #ffffff20;border-radius:12px;background:#242033;aspect-ratio:2/3}
+.library-detail-modal .anime-recommendation-open img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .2s ease}
+.library-detail-modal .anime-recommendation-open:hover img{transform:scale(1.04)}
+.library-detail-modal .anime-recommendation-title{display:-webkit-box;margin:8px 1px 3px;overflow:hidden;color:#f5f3ff;font-size:12px;font-weight:800;line-height:1.3;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.library-detail-modal .anime-recommendation-meta{display:block;margin:0 1px;color:#aeb4c8;font-size:10px}
+.library-detail-modal .anime-recommendations-loading,.library-detail-modal .anime-recommendations-empty{padding:16px 12px;border:1px dashed #41445d;border-radius:12px;color:#b9bfd2;font-size:12px;text-align:center}
+@media(max-width:650px){.library-detail-modal .anime-recommendations-panel{padding:15px 12px}.library-detail-modal .anime-recommendations-track{grid-auto-columns:minmax(112px,34%);gap:10px}}
+</style>
 </head><body data-global-theme="aurora"><div class="app-shell"><aside class="side-rail"><div class="menu-wrap"><button class="menu-trigger" id="menuTrigger" aria-label="Abrir menú">⋮</button><nav class="menu-pop" id="menuPop"><button data-view="home" class="selected">⌂ &nbsp; Inicio</button><button data-view="week">▦ &nbsp; Agenda completa</button><button data-view="library">▤ &nbsp; Mi biblioteca</button><button data-view="discover">⌕ &nbsp; Descubrir anime</button><button data-view="calendar">📅 &nbsp; Calendario AniList</button><button data-view="rules">⚙ &nbsp; Ajustes y reglas</button><div style="height:1px;background:#353b57;margin:6px"></div><button id="menuAddAnime">＋ &nbsp; Añadir anime</button>
 <div class="menu-divider"></div>
 <button id="menuDiscover">⌕ &nbsp; Buscar / descubrir anime</button>
@@ -1479,8 +1495,78 @@ function renderFranchiseInfo(media,ownerId){
  const relationCard=(m,kind)=>{franchiseRemoteCache.set(Number(m.id),m);const local=franchiseLocalMatch(m),name=nameOf(m),cover=posterOf(m),action=local?`openLibraryDetail('${esc(local.id)}')`:`openRemoteFranchiseDetail(${Number(m.id)},'${esc(ownerId)}')`;return `<button type="button" class="franchise-order-node ${kind==='current'?'is-current':''}" onclick="${action}" ${kind==='current'?'aria-current="step"':''}><span class="franchise-order-poster">${cover?`<img src="${esc(cover)}" loading="lazy" alt="">`:'✦'}</span><span class="franchise-order-copy"><small>${kind==='current'?'ESTÁS AQUÍ':kind==='previous'?'ANTERIOR':'SIGUIENTE'}</small><strong>${esc(name)}</strong><em>${local?`${Number(local.watched)||0} vistos · ${esc(labelStatus(local.status))}`:'Toca para ver ficha'}</em></span><span class="franchise-order-arrow">${kind==='previous'?'←':kind==='next'?'→':'●'}</span></button>`;};
  const sequence=[];if(previous.length)sequence.push(relationCard(previous[0],'previous'));sequence.push(relationCard(media,'current'));if(next.length)sequence.push(relationCard(next[0],'next'));
  const mediaTitle=nameOf(media);
- node.innerHTML=`<section class="premium-detail-section premium-anilist-data"><div class="premium-section-title"><div><span class="premium-eyebrow">DATOS DE ANILIST</span><h3>Ficha técnica</h3></div></div><div class="premium-community-rating"><div><span>CALIFICACIÓN DE LA COMUNIDAD</span><strong>${score>0?'★ '+(score/10).toFixed(1)+'/10':'Sin puntuación disponible'}</strong></div><small>${score>0?'AniList · '+Math.round(score)+'/100':'AniList no tiene una puntuación comunitaria disponible para este título.'}</small></div><div class="premium-anilist-heading"><div class="premium-anilist-art">${ownerAnime?.cover?`<img src="${esc(ownerAnime.cover)}" alt="Portada de ${esc(ownerAnime.title||mediaTitle)}" loading="lazy" onerror="this.style.display='none'">`:'<span>✦</span>'}</div><div class="premium-anilist-heading-copy"><span>${esc(media?.format||'ANIME')}${media?.seasonYear?' · '+esc(media.seasonYear):''}</span><strong>${esc(mediaTitle!=='Título no disponible'?mediaTitle:(ownerAnime?.title||'Información técnica'))}</strong></div></div><div class="premium-info-grid"><div><span>Formato</span><strong>${esc(media?.format||'No disponible')}</strong></div><div><span>Temporada</span><strong>${esc([media?.season,media?.seasonYear].filter(Boolean).join(' ')||'No disponible')}</strong></div><div><span>Episodios</span><strong>${esc(media?.episodes||'Por confirmar')}</strong></div><div><span>Estudio principal</span><strong>${esc(studios||'No disponible')}</strong></div></div>${genres.length?`<div class="premium-detail-genres">${genres.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`:''}</section><section class="franchise-synopsis"><div class="franchise-section-head"><h3>Sobre este anime</h3><button type="button" class="synopsis-toggle" aria-expanded="false" onclick="toggleAnimeSynopsis(this)">Leer completa <span>⌄</span></button></div><p class="synopsis-preview">${esc(descriptions)}</p><p class="synopsis-full hidden">${esc(descriptions)}</p></section><section class="franchise-order-panel"><div class="franchise-heading"><div><span class="premium-eyebrow">CONTINUIDAD</span><h3>Orden de la franquicia · Tu ruta</h3><p>Avanza entre precuelas y secuelas sin perder el seguimiento</p></div><span class="franchise-count">${sequence.length} pasos</span></div><div class="franchise-order-track">${sequence.map((x,i)=>`${i?'<span class="franchise-order-connector">➜</span>':''}${x}`).join('')}</div>${!previous.length&&!next.length?'<p class="franchise-note">AniList no ha confirmado una precuela o secuela directa para esta obra. Revisa las obras relacionadas más abajo.</p>':''}</section><section class="franchise-related-panel"><div class="franchise-heading"><div><span class="premium-eyebrow">UNIVERSO COMPLETO</span><h3>Otras obras relacionadas</h3><p>Historias paralelas, especiales y spin-offs</p></div><span class="franchise-count">${related.length} obras</span></div><p class="franchise-note">Solo se muestran relaciones registradas en AniList. Abre una obra para consultar su ficha o añadirla a tu biblioteca.</p><div class="franchise-scroll">${related.length?related.map(e=>{const m=e.node,local=franchiseLocalMatch(m),name=nameOf(m),cover=posterOf(m);franchiseRemoteCache.set(Number(m.id),m);const art=cover?`<img src="${esc(cover)}" loading="lazy" alt="${esc(name)}">`:'<span>✦</span>';return `<article class="franchise-card"><button class="franchise-open-poster" onclick="openRemoteFranchiseDetail(${Number(m.id)},'${esc(ownerId)}')" aria-label="Abrir ficha de ${esc(name)}">${art}</button><strong>${esc(name)}</strong><small>${esc(e.relationType.replaceAll('_',' '))} · ${esc(m.format||'Anime')} · ${m.episodes||'?'} episodios</small>${local?`<span class="franchise-progress">${Number(local.watched)||0} vistos · ${esc(labelStatus(local.status))}</span><button onclick="openLibraryDetail('${esc(local.id)}')">Abrir ficha</button>`:`<span class="franchise-progress">No está en tu biblioteca</span><button class="primary" onclick="addFranchiseAnime(${Number(m.id)},'${esc(ownerId)}')">＋ Añadir anime</button><button onclick="openRemoteFranchiseDetail(${Number(m.id)},'${esc(ownerId)}')">Ver ficha</button>`}</article>`;}).join(''):'<p>No se encontraron otras obras relacionadas.</p>'}</div></section>`;
+ node.innerHTML=`<section class="premium-detail-section premium-anilist-data"><div class="premium-section-title"><div><span class="premium-eyebrow">DATOS DE ANILIST</span><h3>Ficha técnica</h3></div></div><div class="premium-community-rating"><div><span>CALIFICACIÓN DE LA COMUNIDAD</span><strong>${score>0?'★ '+(score/10).toFixed(1)+'/10':'Sin puntuación disponible'}</strong></div><small>${score>0?'AniList · '+Math.round(score)+'/100':'AniList no tiene una puntuación comunitaria disponible para este título.'}</small></div><div class="premium-anilist-heading"><div class="premium-anilist-art">${ownerAnime?.cover?`<img src="${esc(ownerAnime.cover)}" alt="Portada de ${esc(ownerAnime.title||mediaTitle)}" loading="lazy" onerror="this.style.display='none'">`:'<span>✦</span>'}</div><div class="premium-anilist-heading-copy"><span>${esc(media?.format||'ANIME')}${media?.seasonYear?' · '+esc(media.seasonYear):''}</span><strong>${esc(mediaTitle!=='Título no disponible'?mediaTitle:(ownerAnime?.title||'Información técnica'))}</strong></div></div><div class="premium-info-grid"><div><span>Formato</span><strong>${esc(media?.format||'No disponible')}</strong></div><div><span>Temporada</span><strong>${esc([media?.season,media?.seasonYear].filter(Boolean).join(' ')||'No disponible')}</strong></div><div><span>Episodios</span><strong>${esc(media?.episodes||'Por confirmar')}</strong></div><div><span>Estudio principal</span><strong>${esc(studios||'No disponible')}</strong></div></div>${genres.length?`<div class="premium-detail-genres">${genres.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`:''}</section><section class="anime-recommendations-panel" id="animeRecommendationsPanel" data-owner="${esc(ownerId)}"><div class="anime-recommendations-loading">Preparando recomendaciones…</div></section><section class="franchise-synopsis"><div class="franchise-section-head"><h3>Sobre este anime</h3><button type="button" class="synopsis-toggle" aria-expanded="false" onclick="toggleAnimeSynopsis(this)">Leer completa <span>⌄</span></button></div><p class="synopsis-preview">${esc(descriptions)}</p><p class="synopsis-full hidden">${esc(descriptions)}</p></section><section class="franchise-order-panel"><div class="franchise-heading"><div><span class="premium-eyebrow">CONTINUIDAD</span><h3>Orden de la franquicia · Tu ruta</h3><p>Avanza entre precuelas y secuelas sin perder el seguimiento</p></div><span class="franchise-count">${sequence.length} pasos</span></div><div class="franchise-order-track">${sequence.map((x,i)=>`${i?'<span class="franchise-order-connector">➜</span>':''}${x}`).join('')}</div>${!previous.length&&!next.length?'<p class="franchise-note">AniList no ha confirmado una precuela o secuela directa para esta obra. Revisa las obras relacionadas más abajo.</p>':''}</section><section class="franchise-related-panel"><div class="franchise-heading"><div><span class="premium-eyebrow">UNIVERSO COMPLETO</span><h3>Otras obras relacionadas</h3><p>Historias paralelas, especiales y spin-offs</p></div><span class="franchise-count">${related.length} obras</span></div><p class="franchise-note">Solo se muestran relaciones registradas en AniList. Abre una obra para consultar su ficha o añadirla a tu biblioteca.</p><div class="franchise-scroll">${related.length?related.map(e=>{const m=e.node,local=franchiseLocalMatch(m),name=nameOf(m),cover=posterOf(m);franchiseRemoteCache.set(Number(m.id),m);const art=cover?`<img src="${esc(cover)}" loading="lazy" alt="${esc(name)}">`:'<span>✦</span>';return `<article class="franchise-card"><button class="franchise-open-poster" onclick="openRemoteFranchiseDetail(${Number(m.id)},'${esc(ownerId)}')" aria-label="Abrir ficha de ${esc(name)}">${art}</button><strong>${esc(name)}</strong><small>${esc(e.relationType.replaceAll('_',' '))} · ${esc(m.format||'Anime')} · ${m.episodes||'?'} episodios</small>${local?`<span class="franchise-progress">${Number(local.watched)||0} vistos · ${esc(labelStatus(local.status))}</span><button onclick="openLibraryDetail('${esc(local.id)}')">Abrir ficha</button>`:`<span class="franchise-progress">No está en tu biblioteca</span><button class="primary" onclick="addFranchiseAnime(${Number(m.id)},'${esc(ownerId)}')">＋ Añadir anime</button><button onclick="openRemoteFranchiseDetail(${Number(m.id)},'${esc(ownerId)}')">Ver ficha</button>`}</article>`;}).join(''):'<p>No se encontraron otras obras relacionadas.</p>'}</div></section>`;
 }
+
+const animeRecommendationsCache=new Map();
+const ANIME_RECOMMENDATIONS_QUERY=`query($id:Int){Media(id:$id,type:ANIME){recommendations(perPage:20,sort:RATING){nodes{mediaRecommendation{id title{romaji english userPreferred} coverImage{large extraLarge medium} averageScore format episodes seasonYear genres}}}}}`;
+const ANIME_GENRE_RECOMMENDATIONS_QUERY=`query($genres:[String]){Page(perPage:40){media(type:ANIME,genre_in:$genres,sort:POPULARITY_DESC,isAdult:false){id title{romaji english userPreferred} coverImage{large extraLarge medium} averageScore format episodes seasonYear genres}}}`;
+async function requestAnimeRecommendationData(query,variables){
+ const response=await fetch(ANILIST_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,variables})});
+ const payload=await response.json();
+ if(payload.errors?.length)throw Error(payload.errors[0].message||'AniList no pudo consultar recomendaciones.');
+ if(!response.ok)throw Error('AniList HTTP '+response.status);
+ return payload.data;
+}
+async function fetchAnimeRecommendations(media){
+ const mediaId=Number(media?.id);if(!mediaId)return [];
+ if(animeRecommendationsCache.has(mediaId))return animeRecommendationsCache.get(mediaId);
+ const excluded=new Set([mediaId,...(media?.relations?.edges||[]).map(e=>Number(e?.node?.id)).filter(Boolean)]);
+ const picks=new Map();
+ const addItems=items=>(items||[]).forEach(item=>{
+  const m=item?.mediaRecommendation||item,id=Number(m?.id);
+  if(!id||excluded.has(id)||picks.has(id))return;
+  const title=m.title?.userPreferred||m.title?.english||m.title?.romaji;
+  const cover=m.coverImage?.extraLarge||m.coverImage?.large||m.coverImage?.medium;
+  if(!title||!cover)return;
+  picks.set(id,m);
+ });
+ try{
+  const data=await requestAnimeRecommendationData(ANIME_RECOMMENDATIONS_QUERY,{id:mediaId});
+  addItems(data?.Media?.recommendations?.nodes);
+ }catch(error){console.warn('Recomendaciones directas de AniList no disponibles; se probará por géneros.',error);}
+ const genres=(media?.genres||[]).filter(Boolean);
+ if(picks.size<5&&genres.length){
+  try{
+   const data=await requestAnimeRecommendationData(ANIME_GENRE_RECOMMENDATIONS_QUERY,{genres});
+   addItems(data?.Page?.media);
+  }catch(error){console.warn('No se pudieron completar las recomendaciones por géneros.',error);}
+ }
+ const result=Array.from(picks.values()).slice(0,5);
+ animeRecommendationsCache.set(mediaId,result);
+ return result;
+}
+function renderAnimeRecommendations(ownerId,items){
+ const panel=document.getElementById('animeRecommendationsPanel');
+ if(!panel||panel.dataset.owner!==String(ownerId))return;
+ if(!items?.length){
+  panel.innerHTML='<div class="anime-recommendations-head"><div><span class="premium-eyebrow">DESCUBRE MÁS</span><h3>También te podría gustar</h3><p>No encontramos recomendaciones suficientes para este anime.</p></div></div><button type="button" class="subtle" onclick="retryAnimeRecommendations(\\''+esc(ownerId)+'\\')">↻ Reintentar</button>';
+  return;
+ }
+ const cards=items.map(m=>{
+  franchiseRemoteCache.set(Number(m.id),m);
+  const local=franchiseLocalMatch(m),name=m.title?.userPreferred||m.title?.english||m.title?.romaji||'Anime recomendado';
+  const cover=m.coverImage?.extraLarge||m.coverImage?.large||m.coverImage?.medium||'';
+  const score=Number(m.averageScore)||0;
+  const action=local?"openLibraryDetail('"+esc(local.id)+"')":"openRemoteFranchiseDetail("+Number(m.id)+",'"+esc(ownerId)+"')";
+  return '<article class="anime-recommendation-card"><button type="button" class="anime-recommendation-open" onclick="'+action+'" aria-label="Abrir '+esc(name)+'"><img src="'+esc(cover)+'" loading="lazy" alt="Portada de '+esc(name)+'" onerror="this.style.opacity=\'.15\'"></button><strong class="anime-recommendation-title">'+esc(name)+'</strong><small class="anime-recommendation-meta">'+(score?'★ '+(score/10).toFixed(1)+' · ':'')+esc(m.format||'Anime')+(m.seasonYear?' · '+esc(m.seasonYear):'')+'</small></article>';
+ }).join('');
+ panel.innerHTML='<div class="anime-recommendations-head"><div><span class="premium-eyebrow">DESCUBRE MÁS</span><h3>También te podría gustar</h3><p>5 animes parecidos o recomendados para esta historia</p></div><span class="anime-recommendations-count">'+items.length+' / 5</span></div><div class="anime-recommendations-track" aria-label="Animes recomendados">'+cards+'</div>';
+}
+async function loadAnimeRecommendations(ownerId,media){
+ const panel=document.getElementById('animeRecommendationsPanel');
+ if(!panel||panel.dataset.owner!==String(ownerId))return;
+ panel.innerHTML='<div class="anime-recommendations-loading">Buscando 5 animes que podrían gustarte…</div>';
+ const items=await fetchAnimeRecommendations(media);
+ renderAnimeRecommendations(ownerId,items);
+}
+async function retryAnimeRecommendations(ownerId){
+ const media=franchiseCache.get(ownerId);
+ if(!media)return;
+ animeRecommendationsCache.delete(Number(media.id));
+ await loadAnimeRecommendations(ownerId,media);
+}
+
 async function loadFranchisePanel(ownerId){
  const node=document.getElementById('franchisePanel');if(!node||node.dataset.owner!==String(ownerId))return;
  try{
@@ -1488,6 +1574,7 @@ async function loadFranchisePanel(ownerId){
   let info=franchiseCache.get(ownerId);
   if(!info){info=await fetchFranchiseInfo(a);if(info)franchiseCache.set(ownerId,info)}
   renderFranchiseInfo(info,ownerId);
+  loadAnimeRecommendations(ownerId,info).catch(err=>{console.warn("No se pudieron cargar las recomendaciones.",err);renderAnimeRecommendations(ownerId,[]);});
  }catch(err){
   const current=document.getElementById('franchisePanel');
   if(current&&current.dataset.owner===String(ownerId))current.innerHTML='<h3>🎞️ Franquicia y sinopsis</h3><p class="franchise-note">No se pudo verificar esta franquicia en AniList: '+esc(err.message||'error de conexión')+'. Tus datos no cambiaron.</p><button onclick="loadFranchisePanel(\''+esc(ownerId)+'\')">Reintentar</button>';
