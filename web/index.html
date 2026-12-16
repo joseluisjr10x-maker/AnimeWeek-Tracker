@@ -3809,6 +3809,9 @@ function getDiscoverItem(id){return (window.__discoverItems||[]).find(x=>Number(
 function openCalendarDetail(key){const item=(airingCalendarCache||[]).find(x=>x.key===key);if(!item)return;const local=findCalendarAnime(item);if(local){openLibraryDetail(local.id);return;}openDiscoverDetail(item.anilistId);}
 function fixedAnimeIsAiring(a){
  if(!a)return true;
+ const aniStatus=String(a.anilistStatus||a.aniListStatus||'').toUpperCase();
+ if(aniStatus==='FINISHED')return false;
+ if(aniStatus==='RELEASING'||aniStatus==='NOT_YET_RELEASED')return true;
  return a.status==='airing'||!!aniListConfirmedDay(a);
 }
 function fixedAnimeEligible(a){
