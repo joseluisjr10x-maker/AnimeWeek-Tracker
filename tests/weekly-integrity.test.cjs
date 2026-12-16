@@ -126,8 +126,8 @@ assert(html.includes("data.waitlist=(data.waitlist||[]).filter(entry=>entry?.id&
 assert(html.includes("estados, progreso y extras intactos"));
 
 // A16: las prioridades manuales y el control de continuidad participan en el motor de selección.
-assert(html.includes("a.agendaPriority==='high'?42"));
-assert(html.includes("a.agendaPriority==='low'?-42"));
+assert(html.includes('window.AgendaPriorityEngine') && html.includes('calculateAllocationScore'), 'La reorganización debe usar el motor de prioridades combinado');
+assert(html.includes('agendaContinuity!==false'), 'La continuidad debe intervenir en el reparto de frecuencia');
 assert(html.includes("t.a?.agendaContinuity!==false&&tokens.some(other=>other.id===t.id&&Number(other.ep)<Number(t.ep))"));
 assert(html.includes("validateAgendaInvariant(p,p.requiredAgendaAssignments||[])"));
 
