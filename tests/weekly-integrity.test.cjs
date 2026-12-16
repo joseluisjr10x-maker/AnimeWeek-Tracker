@@ -54,10 +54,10 @@ assert.strictEqual(proposal.promoted.length, 0, 'La promoción debe diferirse du
 context.prepareAiringAnchor(proposal, 'existing', 'miércoles', 4, 3, capacities, days);
 context.restoreMissingWeeklyAssignments(proposal, proposal.protectedAssignments);
 context.promoteWaitlistIntoProposal(proposal, context.data.waitlist, capacities);
-assert((proposal.schedule.lunes||[]).some(x=>x.id==='existing'), 'El anime existente debe conservar el lunes');
-assert((proposal.schedule.martes||[]).some(x=>x.id==='existing'), 'Las asignaciones previas de otros días también se conservan cuando no cabe el anclaje');
-assert(!(proposal.schedule.lunes||[]).some(x=>x.id==='waiting'), 'El anime en espera no puede reemplazar al existente');
-assert.strictEqual(proposal.waitlist.length, 1, 'Si no hay espacio libre, el título permanece en espera');
+assert((proposal.schedule.miércoles||[]).some(x=>x.id==='existing'&&x.ep==='Episodio 4'), 'La emisión confirmada debe conservar su día AniList aunque esté lleno');
+assert(!(proposal.schedule.lunes||[]).some(x=>x.id==='existing')&&!(proposal.schedule.martes||[]).some(x=>x.id==='existing'), 'El anclaje confirmado sustituye las ubicaciones antiguas del anime');
+assert((proposal.waitlist||[]).some(x=>x.id==='blocker'), 'El anime sin emisión desplazado debe conservarse en lista de espera');
+assert((proposal.waitlist||[]).some(x=>x.id==='waiting'), 'La lista de espera previa debe conservarse cuando no hay otro hueco');
 assert.deepStrictEqual(Array.from(context.validateWeeklyProposal(proposal, proposal.protectedAssignments)), []);
 
 // Si hay un hueco real, la promoción se hace en el hueco y no desplaza la agenda previa.
