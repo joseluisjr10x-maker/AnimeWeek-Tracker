@@ -26,3 +26,12 @@ assert.match(html, /async function refreshAnimeEpisodeTotal/);
 assert.match(html, /Total no disponible/);
 assert.match(html, /id="aEpisodes"/);
 console.log('Pruebas de calificación en medias estrellas y recuperación del total de episodios aprobadas.');
+
+assert.match(html, /function openAnimeRankingPicker\(animeId\)/);
+assert.match(html, /function assignAnimeToRanking\(animeId,rankingId\)/);
+assert.match(html, /a\.status!=='completed'/);
+assert.match(html, /const ownerOf=a=>/);
+assert.match(html, /return aAssigned-bAssigned\|\|a\.title\.localeCompare/);
+assert.match(html, /Sin lista asignada/);
+assert.match(html, /Añadir a una lista personalizada/);
+console.log('Pruebas de acceso a listas desde la ficha y priorización de animes sin lista aprobadas.');
