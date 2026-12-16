@@ -3674,7 +3674,58 @@ document.getElementById('importFile').onchange=async e=>{
  }catch(err){alert(`No se pudo importar “${f.name}”.\n\n${err.message||'Error de lectura.'}`);}
  finally{e.target.value='';}
 };
-document.getElementById('editWeekRulesBtn').onclick=openWeekRulesEditor;document.getElementById('resetWeekBtn').onclick=()=>{if(confirm('¿Restablecer los espacios de la agenda a la configuración inicial? Tu biblioteca y progreso se conservarán.')){data.schedule=structuredClone(defaultSchedule);data.doneSlots={};window.selectedWeekDay=getTodayName();save()}};document.getElementById('clearDataBtn').onclick=()=>{if(confirm('¿Borrar toda la biblioteca y la agenda guardadas en este navegador?')){localStorage.removeItem(STORAGE_KEY);data=load();render();switchView('home')}};
+async function resetAgendaToAiringOnly(){
+ const button=document.getElementById('resetWeekBtn');
+ if(!confirm('¿Restablecer la agenda y conservar únicamente los animes con emisión confirmada por AniList? Los demás pasarán a la lista de espera. Tu biblioteca, estados, progreso y extras se conservarán.'))return;
+ const original=button?.textContent||'Restablecer agenda';
+ if(button){button.disabled=true;button.textContent='Consultando AniList…';}
+ try{
+  await refreshAiringCalendarForWeeklyAction();
+  if(airingCalendarLastError)throw new Error('AniList no está disponible. No se modificó la agenda para evitar perder asignaciones.');
+  const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+  const capacities=getAgendaCapacities();
+  const ids=[...new Set(days.flatMap(day=>(data.schedule?.[day]||[]).filter(slot=>slot?.id).map(slot=>slot.id)))];
+  const resolved=[];
+  for(const id of ids){
+   const a=anime(id);if(!a)throw new Error('Hay una asignación que ya no existe en la biblioteca ('+id+'). No se modificó la agenda.');
+   const verified=await ensureAniListEpisodeMetadata(a,true);
+   if(!verified.ok)throw new Error('No se pudo verificar '+a.title+' en AniList. No se modificó la agenda.');
+   resolved.push(a);
+  }
+  const nextSchedule=Object.fromEntries(days.map(day=>[day,Array.from({length:Math.max(0,Number(capacities[day])||0)},()=>({id:'',ep:''}))]));
+  const preserved=new Set(),queued=[];
+  for(const a of resolved){
+   const airingDay=aniListConfirmedDay(a);
+   if(!airingDay||!days.includes(airingDay)){
+    queued.push({id:a.id,reason:String(a.anilistStatus||'').toUpperCase()==='RELEASING'?'airing':'agenda-reset'});
+    continue;
+   }
+   const nextEpisode=Math.max(1,Number(a.watched)||0)+1;
+   const availability=canScheduleEpisode(a,nextEpisode);
+   if(!availability.ok){
+    queued.push({id:a.id,reason:'airing'});
+    continue;
+   }
+   const slots=nextSchedule[airingDay],empty=slots.findIndex(slot=>!slot?.id);
+   if(empty<0){queued.push({id:a.id,reason:'airing'});continue;}
+   slots[empty]={id:a.id,ep:'Episodio '+nextEpisode};
+   preserved.add(a.id);
+  }
+  data.schedule=nextSchedule;
+  data.waitlist=(data.waitlist||[]).filter(entry=>!preserved.has(entry.id));
+  for(const entry of queued)queueEntry(entry.id,entry.reason);
+  // Las marcas de slots principales dejan de ser válidas al reconstruir los espacios; extras y progreso quedan intactos.
+  for(const key of Object.keys(data.doneSlots||{}))if(key.startsWith('main-'))delete data.doneSlots[key];
+  window.selectedWeekDay=getTodayName();
+  save();
+  alert('Agenda restablecida. Se conservaron '+preserved.size+' anime(s) con emisión confirmada y episodio ya disponible. '+queued.length+' anime(s) pasaron a la lista de espera. No se eliminó ningún anime ni se cambió su estado o progreso.');
+ }catch(error){
+  alert(error?.message||'No se pudo restablecer la agenda. No se realizaron cambios.');
+ }finally{
+  if(button){button.disabled=false;button.textContent=original;}
+ }
+}
+document.getElementById('editWeekRulesBtn').onclick=openWeekRulesEditor;document.getElementById('resetWeekBtn').onclick=resetAgendaToAiringOnly;document.getElementById('clearDataBtn').onclick=()=>{if(confirm('¿Borrar toda la biblioteca y la agenda guardadas en este navegador?')){localStorage.removeItem(STORAGE_KEY);data=load();render();switchView('home')}};
 // v48: enlaces explícitos y diagnóstico visible para los botones de agenda.
 function bindWeeklyAction(buttonId, actionName, busyLabel, successLabel){
  const button=document.getElementById(buttonId);
