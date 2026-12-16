@@ -77,8 +77,11 @@ async function main() {
   run('saveFixedExtrasConfig()');
   assert.ok(context.fixed.some(x=>x.day==='martes'&&x.id==='watching'),'El extra del martes debe guardarse');
   assert.ok(JSON.parse(stored.get('animeweek-fixed-extras-v1')).some(x=>x.day==='martes'&&x.id==='watching'),'El extra del martes debe persistirse en almacenamiento');
+  assert.ok(data.fixedExtras.some(x=>x.day==='martes'&&x.id==='watching'),'La configuración también debe guardarse en el estado principal con respaldo IndexedDB');
+  assert.deepEqual(data.fixedLimits,context.fixedLimits,'Los límites diarios deben persistirse junto con los extras');
 
   context.fixed=[{day:'lunes',id:'scheduled',ep:'Episodio 5'},{day:'lunes',id:'queued',ep:'Episodio 3'},{day:'martes',id:'airing',ep:'Episodio 2'},{day:'domingo',id:'queued',ep:'Episodio 4'}];
+  data.fixedExtras=context.fixed.map(x=>({...x}));
   // Mantener sincronizado el almacenamiento simulado con la configuración restaurada para el siguiente caso.
   stored.set('animeweek-fixed-extras-v1',JSON.stringify(context.fixed));
   context.getTodayName=()=>'lunes';
@@ -88,7 +91,9 @@ async function main() {
   const sunday=run('getTodayPlanItems("domingo")');
   assert.ok(sunday.some(x=>x.kind==='fixed'&&x.id==='queued'),'Los extras fijos del domingo deben aparecer en el plan del día');
   // Plan de hoy debe reflejar la herramienta nueva, incluso si cambió desde otra vista.
+  // Una clave auxiliar antigua no debe sobrescribir el estado principal más reciente.
   stored.set('animeweek-fixed-extras-v1',JSON.stringify([{day:'domingo',id:'queued',ep:'Episodio 3'}]));
+  data.fixedExtras=[{day:'domingo',id:'queued',ep:'Episodio 3'}];
   const updatedSunday=run('getTodayPlanItems("domingo")');
   assert.ok(updatedSunday.some(x=>x.kind==='fixed'&&x.id==='queued'&&x.ep==='Episodio 3'));
   assert.ok(!updatedSunday.some(x=>x.kind==='fixed'&&x.id==='scheduled'),'No debe conservar extras antiguos fuera de la configuración actual');
