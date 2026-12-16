@@ -3304,8 +3304,8 @@ function visualPickerCandidates(mode='agenda'){
  return candidates.filter((a,i,arr)=>arr.findIndex(x=>x.id===a.id)===i);
 }
 function visualPickerCard(a,selectedId){
- const selected=a.id===selectedId;const waiting=(data.waitlist||[]).some(x=>x.id===a.id);
- const state=waiting?'EN ESPERA':'PENDIENTE';const c=a.colors||['#51427d','#267e92'];
+ const selected=a.id===selectedId;const waiting=(data.waitlist||[]).some(x=>x.id===a.id),scheduled=isScheduled(a.id);
+ const state=waiting?'EN ESPERA':scheduled?'EN AGENDA':'PENDIENTE';const c=a.colors||['#51427d','#267e92'];
  return `<button type="button" class="visual-anime-option ${selected?'selected':''}" data-picker-id="${esc(a.id)}" aria-label="Seleccionar anime" aria-pressed="${selected}">${a.cover?`<img loading="lazy" src="${esc(a.cover)}" alt="" onerror="this.outerHTML='<div class=&quot;visual-fallback&quot; style=&quot;background:linear-gradient(145deg,${esc(c[0])},${esc(c[1])})&quot;>✦</div>'">`:`<div class="visual-fallback" style="background:linear-gradient(145deg,${esc(c[0])},${esc(c[1])})">✦</div>`}<span class="visual-state">${state}</span><span class="visual-check">${selected?'✓':'＋'}</span></button>`;
 }
 function openVisualAnimePicker({title='Elegir anime',currentId='',day='',index=0,kind='main',replaceId='',onPick='saveSlot',candidateMode='agenda'}={}){
