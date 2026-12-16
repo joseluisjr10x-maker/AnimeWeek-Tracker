@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/agenda-management-rebuild
+      - feature/anime-detail-center-95.31
   workflow_dispatch:
 
 permissions:
