@@ -1148,6 +1148,7 @@ body[data-global-theme="dayofdead"] .home-profile{background:radial-gradient(cir
 <script src="agenda-priority.js"></script>
 <script src="agenda-continuity.js"></script>
 <script src="agenda-waitlist.js"></script>
+<script src="agenda-episode-sequence.js"></script>
 <script>
 const STORAGE_KEY='animeweek-tracker-v1';
 const PROFILE_KEY='animeweek-profile-v1';
@@ -2305,8 +2306,8 @@ function fillEveryAvailableSlot(proposal, sourceIds, behindIds=[]){
   const continuityEnabled=a.agendaContinuity!==false;
   const continuity=window.AgendaContinuityEngine;
   if(!continuity||typeof continuity.calculateContinuityScore!=='function')throw new Error('No se pudo cargar el motor de frecuencia y continuidad.');
-  const previousEpisode=Math.max(0,Number(a.watched)||0)+weeklyCounts[token.id];
-  const score=continuity.calculateContinuityScore(effectiveAnime,{weeklyCount:weeklyCounts[token.id]||0,lastAssignedDay:lastAssignedDay[token.id],dayIndex,candidateEpisode:Number(token.ep)||0,expectedEpisode:previousEpisode+1,continuityEnabled});
+  const expectedEpisode=Math.max(0,Number(a.watched)||0)+weeklyCounts[token.id]+1;
+  const score=continuity.calculateContinuityScore(effectiveAnime,{weeklyCount:weeklyCounts[token.id]||0,lastAssignedDay:lastAssignedDay[token.id],dayIndex,candidateEpisode:Number(token.ep)||0,expectedEpisode,continuityEnabled});
   return {allocationScore:score.score,priorityScore:score.priorityScore,frequencyPenalty:score.frequencyPenalty,sequencePenalty:score.sequencePenalty};
  };
  for(const day of days){
@@ -2316,6 +2317,8 @@ function fillEveryAvailableSlot(proposal, sourceIds, behindIds=[]){
    const candidates=[];
    for(let i=0;i<tokens.length;i++){
     const t=tokens[i];
+    // Nunca adelantar un episodio: primero debe asignarse el número pendiente más bajo de ese anime.
+    if(Number(t.ep)!==window.AgendaEpisodeSequence.nextPendingEpisode(tokens,t.id))continue;
     if((proposal.schedule[day]||[]).some(slot=>slot?.id===t.id))continue;
     if(t.isAiring&&t.ep<=Math.max(0,Number(proposal.airingInfo?.[t.id]?.latestAired)||0)){
      const anchorDay=proposal.airingInfo?.[t.id]?.targetDay||'';
