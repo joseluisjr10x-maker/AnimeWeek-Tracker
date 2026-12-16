@@ -26,7 +26,7 @@ async function main() {
     data,anime:id=>library[id]||null,aniListConfirmedDay:a=>a?.id==='airing'?'lunes':'',
     isScheduled:id=>Object.values(data.schedule).some(list=>list.some(slot=>slot?.id===id)),
     esc:v=>String(v??''),modal:()=>{},closeModal:()=>{},render:()=>{},save:()=>{},
-    alert:m=>{context.lastAlert=m;},console,document:{getElementById:id=>dom.get(id)||null},
+    alert:m=>{context.lastAlert=m;},showSaveStatus:message=>{context.lastSaveStatus=message;},console,document:{getElementById:id=>dom.get(id)||null},
     localStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)},
     queueRemovedAgendaAnime:(id,reason)=>{if(!data.waitlist.some(x=>x.id===id))data.waitlist.push({id,reason});},
     promoteWaitingQueue:()=>{},ensureAniListEpisodeMetadata:async()=>({ok:true}),
