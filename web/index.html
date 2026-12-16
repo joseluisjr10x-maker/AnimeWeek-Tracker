@@ -1693,15 +1693,20 @@ function renderPremiumHome(){
  document.getElementById('premiumRecentlyAdded').innerHTML=recent.map(a=>`<article class="premium-recent-card" onclick="openLibraryDetail('${esc(a.id)}')"><div class="premium-recent-poster">${a.cover?`<img src="${esc(a.cover)}" alt="Portada de ${esc(a.title)}" loading="lazy" onerror="this.style.display='none'">`:''}</div><strong>${esc(a.title)}</strong></article>`).join('')||'<div class="premium-home-empty">Todavía no has añadido animes a tu biblioteca.</div>';
 }
 function getCurrentFixedExtras(){
- // Inicio siempre consulta la configuración vigente de la herramienta de Extras fijos.
- // Así evita mostrar la lista antigua si la configuración se guardó desde otra vista.
+ // El estado principal es la fuente de verdad; las claves antiguas solo sirven como migración.
  try{
-  const raw=localStorage.getItem('animeweek-fixed-extras-v1');
-  if(raw){
-   const saved=JSON.parse(raw);
-   if(Array.isArray(saved)){
-    const current=saved.map(x=>({...x,day:String(x.day||'').toLowerCase()})).filter(x=>FIXED_DAYS.includes(x.day)&&x.id&&x.id!=='black-clover-old');
-    fixed.splice(0,fixed.length,...current);
+  if(Array.isArray(data.fixedExtras)){
+   const current=data.fixedExtras.map(x=>({...x,day:String(x.day||'').toLowerCase()})).filter(x=>FIXED_DAYS.includes(x.day)&&x.id&&x.id!=='black-clover-old');
+   fixed.splice(0,fixed.length,...current);
+  }else{
+   const raw=localStorage.getItem('animeweek-fixed-extras-v1');
+   if(raw){
+    const saved=JSON.parse(raw);
+    if(Array.isArray(saved)){
+     const current=saved.map(x=>({...x,day:String(x.day||'').toLowerCase()})).filter(x=>FIXED_DAYS.includes(x.day)&&x.id&&x.id!=='black-clover-old');
+     fixed.splice(0,fixed.length,...current);
+     data.fixedExtras=fixed.map(x=>({...x}));
+    }
    }
   }
  }catch(error){console.warn('No se pudo leer la configuración actual de extras fijos para Plan de hoy.',error);}
@@ -3971,18 +3976,27 @@ function saveFixedExtrasConfig(){
  }
  fixed.splice(0,fixed.length,...next);
  fixedLimits={...fixedExtrasDraft.limits};
+ // La configuración forma parte del estado principal y se beneficia del respaldo IndexedDB.
+ data.fixedExtras=fixed.map(x=>({...x}));
+ data.fixedLimits={...fixedLimits};
  try{
   localStorage.setItem('animeweek-fixed-extras-v1',JSON.stringify(fixed));
   localStorage.setItem('animeweek-fixed-extras-limits-v1',JSON.stringify(fixedLimits));
- }catch(error){console.warn('No se pudieron guardar los extras fijos',error);}
+ }catch(error){console.warn('No se pudieron guardar las claves auxiliares de extras fijos; se conservarán en el estado principal.',error);}
  fixedExtrasDraft=null;render();save();closeModal();
+ showSaveStatus('Extras fijos actualizados y guardados.');
 }
 // Restore fixed extras and per-day caps without changing them when the settings modal opens.
+// The main app state wins over legacy standalone keys to prevent stale settings from reappearing.
 try{
  const savedFixed=JSON.parse(localStorage.getItem('animeweek-fixed-extras-v1')||'null');
- if(Array.isArray(savedFixed))fixed.splice(0,fixed.length,...savedFixed.map(x=>({...x,day:String(x.day||'').toLowerCase()})).filter(x=>FIXED_DAYS.includes(x.day)&&x.id&&x.id!=='black-clover-old'));
+ if(Array.isArray(data.fixedExtras))fixed.splice(0,fixed.length,...data.fixedExtras.map(x=>({...x,day:String(x.day||'').toLowerCase()})).filter(x=>FIXED_DAYS.includes(x.day)&&x.id&&x.id!=='black-clover-old'));
+ else if(Array.isArray(savedFixed))fixed.splice(0,fixed.length,...savedFixed.map(x=>({...x,day:String(x.day||'').toLowerCase()})).filter(x=>FIXED_DAYS.includes(x.day)&&x.id&&x.id!=='black-clover-old'));
  const savedLimits=JSON.parse(localStorage.getItem('animeweek-fixed-extras-limits-v1')||'null');
- if(savedLimits&&typeof savedLimits==='object')for(const day of FIXED_DAYS)fixedLimits[day]=Math.max(0,Math.min(12,Number(savedLimits[day]??(day==='domingo'?5:1))||0));
+ const limitsSource=data.fixedLimits&&typeof data.fixedLimits==='object'?data.fixedLimits:savedLimits;
+ if(limitsSource&&typeof limitsSource==='object')for(const day of FIXED_DAYS)fixedLimits[day]=Math.max(0,Math.min(12,Number(limitsSource[day]??(day==='domingo'?5:1))||0));
+ data.fixedExtras=fixed.map(x=>({...x}));
+ data.fixedLimits={...fixedLimits};
  for(let i=0;i<fixed.length;i++){const oldKey='fixed-'+i,newKey='fixed-'+fixed[i].day+'-'+fixed[i].id;if(data.doneSlots?.[oldKey]&&!data.doneSlots[newKey])data.doneSlots[newKey]=data.doneSlots[oldKey];}
 }catch(e){console.warn('No se pudieron restaurar los extras fijos',e)}
 </script>
