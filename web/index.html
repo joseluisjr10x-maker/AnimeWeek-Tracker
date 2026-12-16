@@ -3890,7 +3890,10 @@ function fixedAnimeIsAiring(a){
 function fixedAnimeEligible(a){
  if(!a||fixedAnimeIsAiring(a))return false;
  const waiting=(data.waitlist||[]).some(entry=>entry.id===a.id);
- if(!(waiting||isScheduled(a.id)))return false;
+ const scheduled=isScheduled(a.id);
+ // Los extras fijos pueden usar cualquier anime de la agenda o con estado local "Viendo",
+ // aunque todavía no esté asignado a un día ni figure en la lista de espera.
+ if(!(waiting||scheduled||a.status==='watching'))return false;
  // When AniList metadata is available, never reserve a fixed extra beyond the aired/confirmed episode range.
  if(a.episodeMetadataSource==='AniList'&&!canScheduleEpisode(a,Math.max(1,(Number(a.watched)||0)+1)).ok)return false;
  return true;
