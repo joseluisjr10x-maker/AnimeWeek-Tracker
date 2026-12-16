@@ -3319,9 +3319,9 @@ window.addEventListener('popstate',()=>{
 });
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('modalRoot')?.innerHTML.trim())closeModal();});
 
-function visualPickerCandidates(currentId=''){
- const queued=(data.waitlist||[]).map(x=>x.id);
- return data.anime.filter(a=>queued.includes(a.id)||(a.status==='planned'&&!isScheduled(a.id))).filter((a,i,arr)=>arr.findIndex(x=>x.id===a.id)===i);
+function visualPickerCandidates(currentId='',includeScheduledNonAiring=false){
+ const queued=new Set((data.waitlist||[]).map(x=>x.id));
+ return (data.anime||[]).filter(a=>queued.has(a.id)||(a.status==='planned'&&!isScheduled(a.id))||(includeScheduledNonAiring&&isScheduled(a.id)&&a.status!=='airing'&&!aniListConfirmedDay(a))).filter((a,i,arr)=>arr.findIndex(x=>x.id===a.id)===i);
 }
 function visualPickerCard(a,selectedId){
  const selected=a.id===selectedId;const waiting=(data.waitlist||[]).some(x=>x.id===a.id);
@@ -3329,14 +3329,14 @@ function visualPickerCard(a,selectedId){
  return `<button type="button" class="visual-anime-option ${selected?'selected':''}" data-picker-id="${esc(a.id)}" aria-label="Seleccionar anime" aria-pressed="${selected}">${a.cover?`<img loading="lazy" src="${esc(a.cover)}" alt="" onerror="this.outerHTML='<div class=&quot;visual-fallback&quot; style=&quot;background:linear-gradient(145deg,${esc(c[0])},${esc(c[1])})&quot;>✦</div>'">`:`<div class="visual-fallback" style="background:linear-gradient(145deg,${esc(c[0])},${esc(c[1])})">✦</div>`}<span class="visual-state">${state}</span><span class="visual-check">${selected?'✓':'＋'}</span></button>`;
 }
 function openVisualAnimePicker({title='Elegir anime',currentId='',day='',index=0,kind='main',replaceId='',onPick='saveSlot'}={}){
- const candidates=visualPickerCandidates('');const initial=candidates[0]?.id||'';
+ const candidates=visualPickerCandidates('',kind==='fixed'||kind==='main');const initial=candidates[0]?.id||'';
  const ep=kind==='main'?(data.schedule[day]?.[index]?.ep||''):'';
  window.__visualPickerState={selectedId:initial,day,index,kind,replaceId,onPick,ep};
- modal(`<h2>${esc(title)}${day?' · '+esc(day):''}</h2><p class="visual-picker-intro">Elige una portada. Solo aparecen animes pendientes o guardados en la lista de espera.</p><div class="visual-picker-toolbar"><span class="visual-picker-count" id="visualPickerCount">${candidates.length} portadas disponibles</span><span class="visual-picker-count">Toca una imagen para elegir</span></div><div class="visual-picker-grid" id="visualPickerGrid">${candidates.map(a=>visualPickerCard(a,initial)).join('')||'<div class="visual-picker-empty">No hay animes pendientes o en espera disponibles.</div>'}</div><div id="visualPickerSelected" class="visual-picker-selected">${initial&&anime(initial)?.cover?`<img src="${esc(anime(initial).cover)}" alt="">`:''}<div><strong>Portada seleccionada</strong><div class="selection-note">La elección se aplicará al confirmar.</div></div></div><div class="modal-actions"><button class="subtle" onclick="closeModal()">Cancelar</button><button class="primary" id="visualPickerConfirm" onclick="confirmVisualAnimePicker()" ${initial?'':'disabled'}>Confirmar selección</button></div>`,'visual-picker-modal');
+ modal(`<h2>${esc(title)}${day?' · '+esc(day):''}</h2><p class="visual-picker-intro">Elige una portada. Aparecen animes en espera y animes de la agenda que no están en emisión.</p><div class="visual-picker-toolbar"><span class="visual-picker-count" id="visualPickerCount">${candidates.length} portadas disponibles</span><span class="visual-picker-count">Toca una imagen para elegir</span></div><div class="visual-picker-grid" id="visualPickerGrid">${candidates.map(a=>visualPickerCard(a,initial)).join('')||'<div class="visual-picker-empty">No hay animes pendientes o en espera disponibles.</div>'}</div><div id="visualPickerSelected" class="visual-picker-selected">${initial&&anime(initial)?.cover?`<img src="${esc(anime(initial).cover)}" alt="">`:''}<div><strong>Portada seleccionada</strong><div class="selection-note">La elección se aplicará al confirmar.</div></div></div><div class="modal-actions"><button class="subtle" onclick="closeModal()">Cancelar</button><button class="primary" id="visualPickerConfirm" onclick="confirmVisualAnimePicker()" ${initial?'':'disabled'}>Confirmar selección</button></div>`,'visual-picker-modal');
  const grid=document.getElementById('visualPickerGrid'),search=document.getElementById('visualPickerSearch');
  const bind=()=>{grid.querySelectorAll('[data-picker-id]').forEach(btn=>btn.onclick=()=>{window.__visualPickerState.selectedId=btn.dataset.pickerId;grid.querySelectorAll('[data-picker-id]').forEach(b=>{const yes=b.dataset.pickerId===btn.dataset.pickerId;b.classList.toggle('selected',yes);b.setAttribute('aria-pressed',String(yes));b.querySelector('.visual-check').textContent=yes?'✓':'＋'});document.getElementById('visualPickerConfirm').disabled=false;const a=anime(btn.dataset.pickerId),preview=document.getElementById('visualPickerSelected');preview.innerHTML=`${a?.cover?`<img src="${esc(a.cover)}" alt="">`:''}<div><strong>Portada seleccionada</strong><div class="selection-note">La elección se aplicará al confirmar.</div></div>`;});};bind();
 }
-function confirmVisualAnimePicker(){const st=window.__visualPickerState;if(!st?.selectedId)return;const id=st.selectedId;if(st.onPick==='replace'){applyVisualReplace(st.replaceId,id);return}saveSlot(st.day,st.index,st.kind,id);}
+function confirmVisualAnimePicker(){const st=window.__visualPickerState;if(!st?.selectedId)return;const id=st.selectedId;if(st.onPick==='fixed'){const a=anime(id),day=window.__fixedExtraReturnDay;if(!a||!day)return;const prior=stagedFixedExtras.filter(x=>x.id===id).length;stagedFixedExtras.push({day,id,ep:`Episodio ${(Number(a.watched)||0)+prior+1}`});renderFixedExtrasConfig();return;}if(st.onPick==='replace'){applyVisualReplace(st.replaceId,id);return}saveSlot(st.day,st.index,st.kind,id);}
 function editSlot(day,index,kind='main'){const slot=(kind==='main'?data.schedule[day]:[])[index]||{id:'',ep:''};openVisualAnimePicker({title:slot.id?'Cambiar anime':'Elegir anime',currentId:'',day,index,kind});}
 function saveSlot(day,index,kind,chosenId){const id=chosenId||document.getElementById('slotAnime')?.value;const ep=(window.__visualPickerState?.ep||'').trim();if(!id)return;if(id==='__new'){closeModal();addAnime({returnSlot:{day,index,kind,ep}});return}if(kind==='main'){const previous=data.schedule[day]?.[index]?.id;if(previous&&previous!==id){const plan=prepareAgendaReplacement(previous,day);if(plan.action==='protect'){alert('Este anime tiene una emisión confirmada en este día y no puede ser desplazado.');return}data.schedule[day][index]={id,ep:ep||`Episodio ${(anime(id)?.watched||0)+1}`};if(plan.action==='queue-old')queueRemovedAgendaAnime(previous,'replaced-from-agenda');}else data.schedule[day][index]={id,ep:ep||`Episodio ${(anime(id)?.watched||0)+1}`};data.waitlist=(data.waitlist||[]).filter(x=>x.id!==id);}promoteWaitingQueue();save();closeModal();}
 
@@ -3812,16 +3812,41 @@ function editAnimeFromDetail(id){
 }
 function getDiscoverItem(id){return (window.__discoverItems||[]).find(x=>Number(x.id)===Number(id))||[...discoverCache.values()].flat().find(x=>Number(x.id)===Number(id))||null;}
 function openCalendarDetail(key){const item=(airingCalendarCache||[]).find(x=>x.key===key);if(!item)return;const local=findCalendarAnime(item);if(local){openLibraryDetail(local.id);return;}openDiscoverDetail(item.anilistId);}
+let stagedFixedExtras=[];
+function fixedExtraCandidates(){
+ const queued=new Set((data.waitlist||[]).map(x=>x.id));
+ return (data.anime||[]).filter(a=>queued.has(a.id)||(isScheduled(a.id)&&!aniListConfirmedDay(a)&&a.status!=='airing')).filter((a,i,arr)=>arr.findIndex(x=>x.id===a.id)===i);
+}
 function configureFixedExtras(){
+ stagedFixedExtras=fixed.map(x=>({...x}));
+ renderFixedExtrasConfig();
+}
+function renderFixedExtrasConfig(){
  const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
- const options=(current)=>'<option value="">— Sin anime fijo —</option>'+data.anime.map(a=>`<option value="${esc(a.id)}" ${a.id===current?'selected':''}>${esc(a.title)}</option>`).join('');
- const rows=days.map(day=>{const current=fixed.find(x=>x.day===day);return `<div class="fixed-config-row"><strong>${day[0].toUpperCase()+day.slice(1)}</strong><select id="fixedAnime-${day}">${options(current?.id||'')}</select></div>`}).join('');
- modal(`<h2>Configurar extras fijos</h2><p style="color:var(--muted);font-size:13px">Elige qué anime quieres reservar como extra en cada día. Puedes dejar días vacíos o asignar el mismo anime a varios días. Los cambios se guardan en este navegador.</p>${rows}<div class="field" style="margin-top:12px"><label>Notas / episodio inicial por día (opcional)</label><p style="color:var(--muted);font-size:12px">Los episodios se calculan desde el progreso guardado de cada anime.</p></div><div class="modal-actions"><button class="subtle" onclick="closeModal()">Cancelar</button><button class="primary" onclick="saveFixedExtrasConfig()">Guardar extras</button></div>`);
+ const limits=data.settings?.fixedExtraLimits||{};
+ const rows=days.map(day=>{
+  const items=stagedFixedExtras.filter(x=>x.day===day),limit=Number.isFinite(Number(limits[day]))?Math.max(0,Math.min(12,Number(limits[day]))):Math.max(1,items.length);
+  const cards=items.map((x,i)=>{const a=anime(x.id);return `<div class="fixed-config-card"><div class="fixed-config-poster">${a?.cover?`<img src="${esc(a.cover)}" alt="">`:'✦'}</div><span>${esc(a?.title||'Anime eliminado')}</span><button type="button" class="subtle" onclick="removeStagedFixedExtra('${day}','${esc(x.id)}')">Quitar</button></div>`}).join('');
+  return `<section class="fixed-config-day"><div class="fixed-config-day-head"><strong>${day[0].toUpperCase()+day.slice(1)}</strong><label>Máximo <input type="number" min="0" max="12" id="fixedLimit-${day}" value="${limit}"></label></div><div class="fixed-config-cards">${cards||'<span class="selection-note">Sin extras asignados</span>'}</div><button type="button" class="subtle" onclick="chooseFixedExtra('${day}')" ${items.length>=limit?'disabled':''}>＋ Añadir anime (${items.length}/${limit})</button></section>`;
+ }).join('');
+ modal(`<h2>Configurar extras fijos</h2><p class="visual-picker-intro">Define cuántos extras permites cada día y elige sus portadas. Solo puedes seleccionar animes en espera o asignados a la agenda que no estén en emisión. Abrir esta configuración no modifica ni guarda tu agenda.</p><div class="fixed-config-days">${rows}</div><div class="modal-actions"><button class="subtle" onclick="closeModal()">Cancelar</button><button class="primary" onclick="saveFixedExtrasConfig()">Guardar extras</button></div>`,'fixed-extras-config-modal');
+}
+function removeStagedFixedExtra(day,id){stagedFixedExtras=stagedFixedExtras.filter(x=>!(x.day===day&&x.id===id));renderFixedExtrasConfig();}
+function chooseFixedExtra(day){
+ const candidates=fixedExtraCandidates().filter(a=>!stagedFixedExtras.some(x=>x.day===day&&x.id===a.id));
+ if(!candidates.length){alert('No hay más animes elegibles en espera o en agenda sin emisión.');return;}
+ window.__fixedExtraReturnDay=day;
+ openVisualAnimePicker({title:'Elegir extra fijo',day,kind:'fixed',onPick:'fixed'});
 }
 function saveFixedExtrasConfig(){
  const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
- const next=[];for(const day of days){const id=document.getElementById('fixedAnime-'+day)?.value;if(!id)continue;const a=anime(id);if(!a)continue;const prior=fixed.find(x=>x.day===day&&x.id===id);const count=next.filter(x=>x.id===id).length;next.push({day,id,ep:prior?.ep||`Episodio ${(Number(a.watched)||0)+count+1}`});}
- fixed.splice(0,fixed.length,...next);try{localStorage.setItem('animeweek-fixed-extras-v1',JSON.stringify(fixed));}catch(e){}render();save();closeModal();
+ const limits={...(data.settings?.fixedExtraLimits||{})};
+ for(const day of days){const value=document.getElementById('fixedLimit-'+day);if(value)limits[day]=Math.max(0,Math.min(12,Number(value.value)||0));}
+ for(const day of days){const dayItems=stagedFixedExtras.filter(x=>x.day===day);if(dayItems.length>Number(limits[day]||0)){alert(`Reduce los extras de ${day} al máximo configurado.`);return;}}
+ fixed.splice(0,fixed.length,...stagedFixedExtras.map(x=>({...x})));
+ data.settings=data.settings||{};data.settings.fixedExtraLimits=limits;
+ try{localStorage.setItem('animeweek-fixed-extras-v1',JSON.stringify(fixed));}catch(e){}
+ save();render();configureFixedExtras();
 }
 // Restore configurable fixed extras on launch while retaining original defaults for first run.
 try{const savedFixed=JSON.parse(localStorage.getItem('animeweek-fixed-extras-v1')||'null');if(Array.isArray(savedFixed)&&typeof fixed!=='undefined')fixed.splice(0,fixed.length,...savedFixed);}catch(e){}
