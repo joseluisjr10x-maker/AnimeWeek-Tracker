@@ -5,9 +5,11 @@ const html=fs.readFileSync(require('node:path').join(__dirname,'..','web','index
 assert.match(html,/premium-rating-card[\s\S]*?Califica este anime/,'La ficha debe incluir el panel de calificación personal');
 assert.match(html,/animePersonalRating[\s\S]*?Sin calificar/,'Debe permitir quitar una calificación existente');
 assert.match(html,/Tu calificación personal se guarda en tu biblioteca/,'Debe distinguir la calificación personal de AniList');
-const ratingIndex=html.indexOf('premium-rating-card');
+const detailStart=html.indexOf('function openLibraryDetail(id){');
+const contentIndex=html.indexOf('premium-detail-content',detailStart);
+const ratingIndex=html.indexOf('premium-rating-card',contentIndex);
 const actionsIndex=html.indexOf('premium-primary-actions',ratingIndex);
-assert.ok(ratingIndex>html.indexOf('premium-detail-content')&&actionsIndex>ratingIndex,'La calificación debe estar dentro del contenido, inmediatamente antes de las acciones rápidas');
+assert.ok(contentIndex>detailStart&&ratingIndex>contentIndex&&actionsIndex>ratingIndex,'La calificación debe estar dentro del contenido, inmediatamente antes de las acciones rápidas');
 const start=html.indexOf('function setAnimePersonalScore(id,value){');
 const end=html.indexOf('function quickSetLibraryStatus',start);
 assert.ok(start>=0&&end>start,'Debe existir el guardado de calificación');
