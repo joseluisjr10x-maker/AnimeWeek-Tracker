@@ -1540,7 +1540,7 @@ function renderAnimeRecommendations(ownerId,items){
  const panel=document.getElementById('animeRecommendationsPanel');
  if(!panel||panel.dataset.owner!==String(ownerId))return;
  if(!items?.length){
-  panel.innerHTML='<div class="anime-recommendations-head"><div><span class="premium-eyebrow">DESCUBRE MÁS</span><h3>También te podría gustar</h3><p>No encontramos recomendaciones suficientes para este anime.</p></div></div><button type="button" class="subtle" onclick="retryAnimeRecommendations(\\''+esc(ownerId)+'\\')">↻ Reintentar</button>';
+  panel.innerHTML='<div class="anime-recommendations-head"><div><span class="premium-eyebrow">DESCUBRE MÁS</span><h3>También te podría gustar</h3><p>No encontramos recomendaciones suficientes para este anime.</p></div></div><button type="button" class="subtle" onclick="retryAnimeRecommendations('+JSON.stringify(String(ownerId))+')">↻ Reintentar</button>';
   return;
  }
  const cards=items.map(m=>{

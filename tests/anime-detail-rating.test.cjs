@@ -37,16 +37,17 @@ assert.match(html, /Añadir a una lista personalizada/);
 console.log('Pruebas de acceso a listas desde la ficha y priorización de animes sin lista aprobadas.');
 
 
+
 assert.match(html, /id="animeRecommendationsPanel"/);
-assert.match(html, /async function fetchAnimeRecommendations\\(media\\)/);
-assert.match(html, /recommendations\\(perPage:20,sort:RATING\\)/);
+assert.match(html, /async function fetchAnimeRecommendations\(media\)/);
+assert.match(html, /recommendations\(perPage:20,sort:RATING\)/);
 assert.match(html, /ANIME_GENRE_RECOMMENDATIONS_QUERY/);
-assert.match(html, /Array\\.from\\(picks\\.values\\(\\)\\)\\.slice\\(0,5\\)/);
-assert.match(html, /function renderAnimeRecommendations\\(ownerId,items\\)/);
-assert.match(html, /function retryAnimeRecommendations\\(ownerId\\)/);
-assert.match(html, /loadAnimeRecommendations\\(ownerId,info\\)/);
+assert.match(html, /Array\.from\(picks\.values\(\)\)\.slice\(0,5\)/);
+assert.match(html, /function renderAnimeRecommendations\(ownerId,items\)/);
+assert.match(html, /function retryAnimeRecommendations\(ownerId\)/);
+assert.match(html, /loadAnimeRecommendations\(ownerId,info\)/);
 assert.match(html, /anime-recommendations-track/);
-const franchiseQuery = html.match(/const FRANCHISE_QUERY=\\x60([\\s\\S]*?)\\x60;/);
+const franchiseQuery = html.match(/const FRANCHISE_QUERY=\x60([\s\S]*?)\x60;/);
 assert.ok(franchiseQuery, 'La consulta de franquicias debe mantenerse independiente.');
-assert.doesNotMatch(franchiseQuery[1], /recommendations\\(/, 'Las recomendaciones no deben alterar la consulta de franquicias.');
+assert.doesNotMatch(franchiseQuery[1], /recommendations\(/, 'Las recomendaciones no deben alterar la consulta de franquicias.');
 console.log('Pruebas del carrusel aislado de cinco recomendaciones aprobadas.');
