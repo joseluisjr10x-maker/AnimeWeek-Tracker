@@ -2219,32 +2219,48 @@ function normalizeNonAiringSlots(proposal, sourceIds, days){
  for(const id of unique){
   const a=anime(id);if(!a||isWeeklyFixedAnime(a)||isSpecialExtra(id))continue;
   const effectiveStatus=proposal.animeUpdates?.[id]?.status||a.status;
-  const airingInfo=proposal.airingInfo?.[id];
+  const airingInfo=proposal.airingInfo?.[id],watched=Math.max(0,Number(a.watched)||0);
+  const locations=[];
+  for(const day of days)(proposal.schedule[day]||[]).forEach((slot,index)=>{if(slot?.id===id)locations.push({day,index,slot})});
+  const doneKeys=proposal.doneEpisodeKeys||(proposal.doneEpisodeKeys={});
+  const relabel=(item,ep)=>{
+   const oldLabel=item.slot.ep||'',oldKey=`${id}|${oldLabel}`,newLabel=`Episodio ${ep}`;
+   // Una marca de visto solo se conserva si el número de episodio ya era correcto.
+   if(oldLabel!==newLabel&&doneKeys[oldKey])delete doneKeys[oldKey];
+   item.slot.ep=newLabel;
+  };
   if(airingInfo){
-   // Si no hay próximo horario, etiqueta las asignaciones existentes con capítulos ya emitidos.
-   if(!(Number(airingInfo.nextEpisode)>0)){
-    const watched=Math.max(0,Number(a.watched)||0),latest=Math.max(0,Number(airingInfo.latestAired)||0);
-    let ep=watched+1;
-    for(const day of days){for(const slot of proposal.schedule[day]||[]){if(slot?.id!==id)continue;if(ep<=latest)slot.ep=`Episodio ${ep}`;ep++;}}
+   const nextEpisode=Math.max(0,Number(airingInfo.nextEpisode)||0),latest=Math.max(0,Number(airingInfo.latestAired)||0),targetIndex=days.indexOf(airingInfo.targetDay||'');
+   let ep=watched+1;
+   if(nextEpisode>0){
+    // El próximo capítulo confirmado es un ancla. Los pendientes anteriores deben quedar
+    // antes de ese día y con numeración ascendente; nunca se conservan etiquetas antiguas invertidas.
+    for(const item of locations){
+     const dayIndex=days.indexOf(item.day);
+     if(item.day===airingInfo.targetDay){relabel(item,nextEpisode);ep=Math.max(ep,nextEpisode+1);continue;}
+     if(targetIndex>=0&&dayIndex>targetIndex){relabel(item,ep);ep++;continue;}
+     if(ep<nextEpisode){relabel(item,ep);ep++;}
+     else{
+      const oldLabel=item.slot.ep||'';
+      proposal.schedule[item.day]=proposal.schedule[item.day].filter(slot=>slot!==item.slot);
+      if(doneKeys[`${id}|${oldLabel}`])delete doneKeys[`${id}|${oldLabel}`];
+     }
+    }
+   }else{
+    for(const item of locations){relabel(item,ep);ep++;}
    }
    continue;
   }
   if(effectiveStatus==='airing')continue;
-  const watched=Math.max(0,Number(a.watched)||0);
   const total=Math.max(0,Number(proposal.animeUpdates?.[id]?.episodes)||Number(a.episodes)||Number(a.totalEpisodes)||0);
-  const locations=[];
-  for(const day of days)(proposal.schedule[day]||[]).forEach((slot,index)=>{if(slot?.id===id)locations.push({day,index,slot})});
-  // Un título terminado y ya visto no debe ocupar espacios principales.
   if(effectiveStatus==='completed'&&(!total||watched>=total)){
    for(const day of days)proposal.schedule[day]=(proposal.schedule[day]||[]).filter(slot=>slot?.id!==id);
    continue;
   }
   let ep=watched+1;
   for(const item of locations){
-   // Una asignación ya marcada como vista mantiene su número y su marca visual.
-   if(proposal.doneEpisodeKeys?.[`${id}|${item.slot.ep||''}`])continue;
    if(total>0&&ep>total){proposal.schedule[item.day]=proposal.schedule[item.day].filter(slot=>slot!==item.slot);continue;}
-   item.slot.ep=`Episodio ${ep}`;ep++;
+   relabel(item,ep);ep++;
   }
  }
 }
