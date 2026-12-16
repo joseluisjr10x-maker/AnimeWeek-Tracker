@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'web', 'index.html'), 'utf8');
+assert.match(html,/day==='domingo'\?5:1/,'El domingo debe conservar el cupo de cinco extras fijos por defecto');
+assert.match(html,/key\.startsWith\('fixed-'\)\|\|key\.startsWith\('optional-'\)/,'Reorganizar la semana debe preservar las marcas de extras fijos y opcionales');
 function between(start, end) {
   const a = html.indexOf(start), b = html.indexOf(end, a);
   assert.ok(a >= 0 && b > a, `No se encontró bloque ${start}`);
@@ -66,13 +68,14 @@ async function main() {
   assert.equal(context.fixedExtrasDraft.items.length,1);assert.equal(context.fixedExtrasDraft.items[0].id,'queued');
   assert.equal(closed,0);assert.equal(shown,1);
 
-  context.fixed=[{day:'lunes',id:'scheduled',ep:'Episodio 5'},{day:'lunes',id:'queued',ep:'Episodio 3'},{day:'martes',id:'airing',ep:'Episodio 2'}];
+  context.fixed=[{day:'lunes',id:'scheduled',ep:'Episodio 5'},{day:'lunes',id:'queued',ep:'Episodio 3'},{day:'martes',id:'airing',ep:'Episodio 2'},{day:'domingo',id:'queued',ep:'Episodio 4'}];
   context.getTodayName=()=>'lunes';
   const today=run('getTodayPlanItems("lunes")');
   assert.deepEqual(Array.from(today.filter(x=>x.kind==='fixed').map(x=>x.id)),['scheduled','queued']);
   assert.equal(today.filter(x=>x.kind==='main').length,2);
   const sunday=run('getTodayPlanItems("domingo")');
-  assert.ok(sunday.every(x=>x.kind==='main'||x.kind==='optional'));
+  assert.ok(sunday.some(x=>x.kind==='fixed'&&x.id==='queued'),'Los extras fijos del domingo deben aparecer en el plan del día');
+  assert.ok(sunday.every(x=>x.kind==='main'||x.kind==='optional'||x.kind==='fixed'));
   console.log('OK: extras fijos configurables, límites diarios, elegibilidad y sincronización con Inicio.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
