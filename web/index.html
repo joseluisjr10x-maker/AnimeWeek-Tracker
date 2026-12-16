@@ -3817,13 +3817,12 @@ function normalizeFixedExtraDays(){
  fixed.forEach(x=>{if(x&&x.day)x.day=String(x.day).toLowerCase();});
 }
 function fixedExtraCandidates(){
- const queued=new Set((data.waitlist||[]).map(x=>String(x.id)));
  return (data.anime||[]).filter(a=>{
   if(!a||a.id==null)return false;
-  const waiting=queued.has(String(a.id));
+  const watching=String(a.status||'').toLowerCase()==='watching';
   const scheduled=isScheduled(a.id);
-  const airing=a.status==='airing'||!!aniListConfirmedDay(a);
-  return waiting|| (scheduled&&!airing);
+  const airing=String(a.status||'').toLowerCase()==='airing'||!!aniListConfirmedDay(a);
+  return !airing&&(watching||scheduled);
  }).filter((a,i,arr)=>arr.findIndex(x=>String(x.id)===String(a.id))===i);
 }
 let stagedFixedExtras=[];
