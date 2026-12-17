@@ -18,7 +18,7 @@
   "android": {
     "enabled": true,
     "versionCode": 9531000,
-    "apkUrl": "https://github.com/joseluisjr10x-maker/AnimeWeek-Tracker/releases/download/v95.31.0/AnimeWeek-Tracker-95.31.0.apk",
+    "apkUrl": "https://github.com/joseluisjr10x-maker/AnimeWeek-Tracker/releases/download/v95.31.0/app-release.apk",
     "sha256": "a9077d5f61113afd82a285f02bd9496d0d1eec0915392885a366287ab1ac71a9",
     "packageName": "com.animeweek.tracker",
     "signingRequired": true,
