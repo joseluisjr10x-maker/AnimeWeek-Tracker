@@ -1,16 +1,19 @@
-'use strict';
 const assert=require('node:assert/strict');
 const sequence=require('../web/agenda-episode-sequence.js');
 const tokens=[
- {id:'anime-a',ep:1},{id:'anime-a',ep:2},{id:'anime-a',ep:3},
- {id:'anime-b',ep:4},{id:'anime-b',ep:5}
+ {id:'new-anime',ep:3},
+ {id:'other-anime',ep:2},
+ {id:'new-anime',ep:1},
+ {id:'new-anime',ep:2},
+ {id:'other-anime',ep:1}
 ];
-assert.equal(sequence.nextPendingEpisode(tokens,'anime-a'),1);
-assert.equal(sequence.isNextPendingEpisode(tokens,{id:'anime-a',ep:1}),true);
-assert.equal(sequence.isNextPendingEpisode(tokens,{id:'anime-a',ep:2}),false);
-assert.equal(sequence.nextPendingEpisode(tokens.filter(t=>t.ep!==1),'anime-a'),2);
-assert.equal(sequence.nextPendingEpisode(tokens.filter(t=>t.ep!==1&&t.ep!==2),'anime-a'),3);
-assert.equal(sequence.nextPendingEpisode(tokens,'anime-b'),4);
-assert.equal(sequence.nextPendingEpisode([], 'anime-a'),null);
-assert.equal(sequence.isNextPendingEpisode(tokens,{id:'anime-a',ep:3}),false);
-console.log('✓ episode sequence tests passed');
+assert.equal(sequence.nextPendingEpisode(tokens,'new-anime'),1);
+assert.equal(sequence.isNextPendingEpisode(tokens,tokens[0]),false,'Episode 3 cannot be selected before episode 1.');
+assert.equal(sequence.isNextPendingEpisode(tokens,tokens[2]),true,'Episode 1 must be selected first.');
+assert.equal(sequence.nextPendingEpisode(tokens,'other-anime'),1);
+const afterFirst=tokens.filter(t=>!(t.id==='new-anime'&&t.ep===1));
+assert.equal(sequence.nextPendingEpisode(afterFirst,'new-anime'),2,'After episode 1 is assigned, episode 2 becomes eligible.');
+const afterSecond=afterFirst.filter(t=>!(t.id==='new-anime'&&t.ep===2));
+assert.equal(sequence.nextPendingEpisode(afterSecond,'new-anime'),3,'Episode 3 becomes eligible only after episode 2.');
+assert.equal(sequence.nextPendingEpisode([], 'missing'),null);
+console.log('OK: episodes are assigned in strict ascending order for both weekly renewal and current-week reorganization.');
