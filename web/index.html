@@ -1957,7 +1957,7 @@ function getAniListSeason(date=new Date()){
 function getAniListSeasonLabel(season,year){return ({WINTER:'Invierno',SPRING:'Primavera',SUMMER:'Verano',FALL:'Otoño'}[season]||season)+' '+year;}
 let discoverSearchTimer=null,discoverRequestId=0,discoverLoaded=false,discoverCache=new Map();
 async function discoverRequest(query,variables={}){
- const response=await fetch(ANILIST_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables})});
+ const response=await postAniListRequest(query,variables);
  if(response.status===429)throw new Error('AniList está limitando temporalmente las consultas. Espera un momento e inténtalo de nuevo.');
  let body={};try{body=await response.json()}catch(_){}
  if(body.errors?.length)throw new Error('AniList ('+response.status+'): '+(body.errors[0].message||'Error de consulta GraphQL.'));
@@ -3129,6 +3129,16 @@ document.addEventListener('click',e=>{if(!e.target.closest('.discover-add-menu')
 
 // Portadas automáticas: API pública oficial de AniList (GraphQL).
 const ANILIST_ENDPOINT='https://graphql.anilist.co';
+async function postAniListRequest(query,variables={},timeoutMs=15000){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{
+  return await fetch(ANILIST_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables}),signal:controller.signal});
+ }catch(error){
+  if(error?.name==='AbortError')throw new Error('AniList tardó demasiado en responder. Comprueba tu conexión e inténtalo de nuevo.');
+  throw new Error('No se pudo conectar con AniList. Comprueba tu conexión a internet e inténtalo de nuevo.');
+ }finally{clearTimeout(timer);}
+}
+
 let coverSearchBusy=false;
 function normalizeAnimeTitle(s){
  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -3156,10 +3166,7 @@ const ANILIST_SEARCH_QUERY=`query ($search: String,$isAdult:Boolean) {
  }
 }`;
 async function requestAniListSearch(query,isAdult=false){
- const response=await fetch(ANILIST_ENDPOINT,{
-  method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-  body:JSON.stringify({query:ANILIST_SEARCH_QUERY,variables:{search:query,isAdult}})
- });
+ const response=await postAniListRequest(ANILIST_SEARCH_QUERY,{search:query,isAdult});
  if(response.status===429)throw new Error('AniList está limitando temporalmente las búsquedas. Inténtalo en unos minutos.');
  if(!response.ok)throw new Error(`AniList respondió con el código ${response.status}.`);
  const payload=await response.json();
