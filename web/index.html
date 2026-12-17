@@ -1197,30 +1197,11 @@ try{
  }
 }catch(profileLoadError){console.warn('No se pudo cargar el perfil guardado; se usarán valores predeterminados.',profileLoadError)}
 
-const initialAnime=[
-{id:'black-clover-old',title:'Black Clover (temporada antigua)',watched:21,status:'watching',airingDay:'',nextLabel:'Episodio 22',colors:['#4b2a71','#a7b5ce'],cover:'',note:'Extra fijo martes y jueves.'},
-{id:'blue-box',title:'Blue Box S2',watched:1,status:'airing',airingDay:'domingo',nextLabel:'Episodio 2',colors:['#1768a4','#8bd9ed'],cover:''},
-{id:'dbs-beerus',title:'Dragon Ball Super: Beerus',watched:1,status:'airing',airingDay:'domingo',nextLabel:'Episodio 2',colors:['#8a4b1c','#f5bd49'],cover:''},
-{id:'student-council',title:'Even the Student Council Has Its Holes!',watched:2,status:'airing',airingDay:'sábado',nextLabel:'Episodio 3',colors:['#2a4f79','#e5a7bb'],cover:''},
-{id:'firefly-wedding',title:'Firefly Wedding',watched:1,status:'airing',airingDay:'viernes',nextLabel:'Episodio 2 (cuando esté disponible)',colors:['#5c1e34','#f49d82'],cover:''},
-{id:'grand-blue',title:'Grand Blue S3',watched:3,status:'watching',airingDay:'',nextLabel:'Episodio 4',colors:['#087bba','#71d5ef'],cover:''},
-{id:'ippo',title:'Hajime no Ippo',watched:37,status:'watching',airingDay:'',nextLabel:'Episodio 38',colors:['#9b4228','#edb56b'],cover:''},
-{id:'witch',title:'Hello, I Am a Witch and My Crush Wants Me to Make a Love Potion!',watched:1,status:'airing',airingDay:'lunes',nextLabel:'Episodio 2',colors:['#42518c','#d7b9f5'],cover:''},
-{id:'dark-summoner',title:'I’m Dating a Dark Summoner',watched:2,status:'airing',airingDay:'domingo',nextLabel:'Esperar episodio 3',colors:['#1a3548','#a95d90'],cover:'',note:'Solo 2 episodios disponibles según tu seguimiento.'},
-{id:'yozakura',title:'Mission: Yozakura Family S2 Part II',watched:1,status:'airing',airingDay:'domingo',nextLabel:'Episodio 2',colors:['#4a356e','#f1b7db'],cover:''},
-{id:'girlfriend-friend',title:'My Girlfriend’s Friend',watched:1,status:'airing',airingDay:'domingo',nextLabel:'Episodio 2',colors:['#9c5579','#e6b4c8'],cover:'',note:'Extra opcional del domingo.'},
-{id:'mouse-cursor',title:'Now That I Can Control Reality With a Mouse Cursor, I’m Gonna Click Away On The Girls!',watched:1,status:'watching',airingDay:'domingo',nextLabel:'Episodio 2',colors:['#263f83','#3bc7db'],cover:'',note:'Extra opcional del domingo.'},
-{id:'nukitashi',title:'Nukitashi the Animation',watched:1,status:'watching',airingDay:'',nextLabel:'Episodio 2',colors:['#174e63','#e66b99'],cover:''},
-{id:'ranma',title:'Ranma 1/2 S3',watched:0,status:'airing',airingDay:'sábado',nextLabel:'Episodio 1',colors:['#a02f70','#ffb1ce'],cover:''},
-{id:'apothecary',title:'The Apothecary Diaries S3',watched:2,status:'airing',airingDay:'viernes',nextLabel:'Episodio 3',colors:['#527d53','#d7c97c'],cover:''},
-{id:'cold-sato',title:'The Cold Sato-san Is Only Sweet to Me',watched:1,status:'airing',airingDay:'martes',nextLabel:'Episodio 2',colors:['#5d76b9','#e9b5e8'],cover:''},
-{id:'detective-dead',title:'The Detective Is Already Dead S2',watched:1,status:'airing',airingDay:'miércoles',nextLabel:'Episodio 2',colors:['#7c8fa9','#e3d7eb'],cover:''},
-{id:'lonely-snow',title:'The Lonely Snow Widow and the Cursed Ring',watched:1,status:'airing',airingDay:'domingo',nextLabel:'Episodio 2',colors:['#78b4d4','#f0e9ff'],cover:'',note:'Extra opcional del domingo.'},
-{id:'tougen',title:'Tougen Anki',watched:10,status:'watching',airingDay:'',nextLabel:'Episodio 11',colors:['#762b37','#14a4a9'],cover:''},
-{id:'zoku',title:'Zoku Owarimonogatari',watched:1,status:'watching',airingDay:'',nextLabel:'Episodio 2',colors:['#493a88','#a1c1e9'],cover:''}
-];
-const defaultSchedule={lunes:[{id:'witch',ep:'Episodio 2'},{id:'grand-blue',ep:'Episodio 4'},{id:'nukitashi',ep:'Episodio 2'}],martes:[{id:'cold-sato',ep:'Episodio 2'},{id:'zoku',ep:'Episodio 2'},{id:'tougen',ep:'Episodio 11'}],miércoles:[{id:'detective-dead',ep:'Episodio 2'},{id:'blue-box',ep:'Episodio 2'},{id:'grand-blue',ep:'Episodio 5'}],jueves:[{id:'ranma',ep:'Episodio 1'},{id:'nukitashi',ep:'Episodio 3'},{id:'tougen',ep:'Siguiente episodio de avance'}],viernes:[{id:'apothecary',ep:'Episodio 3'},{id:'firefly-wedding',ep:'Episodio 2 (si está disponible)'},{id:'ranma',ep:'Siguiente episodio disponible'}],sábado:[{id:'student-council',ep:'Episodio 3'},{id:'ranma',ep:'Siguiente episodio disponible'},{id:'tougen',ep:'Siguiente episodio de avance'},{id:'grand-blue',ep:'Siguiente episodio de avance'},{id:'nukitashi',ep:'Siguiente episodio de avance'}],domingo:[{id:'dark-summoner',ep:'Episodio 3 cuando esté disponible'},{id:'dbs-beerus',ep:'Episodio 2'},{id:'yozakura',ep:'Episodio 2'},{id:'blue-box',ep:'Siguiente episodio disponible'},{id:'apothecary',ep:'Siguiente episodio disponible'}]};
-const fixed=[{day:'Lunes',id:'ippo',ep:'Episodio 38'},{day:'Martes',id:'black-clover-old',ep:'Episodio 22'},{day:'Miércoles',id:'ippo',ep:'Episodio 39'},{day:'Jueves',id:'black-clover-old',ep:'Episodio 23'}];
+// Las instalaciones nuevas comienzan sin datos de demostración. Los datos ya guardados
+// por usuarios existentes se cargan sin modificarse desde STORAGE_KEY / IndexedDB.
+const initialAnime=[];
+const defaultSchedule={lunes:[],martes:[],miércoles:[],jueves:[],viernes:[],sábado:[],domingo:[]};
+const fixed=[];
 let data=load();function load(){try{const s=localStorage.getItem(STORAGE_KEY);if(s){const d=JSON.parse(s);if(d.anime&&d.schedule){if(!Array.isArray(d.waitlist))d.waitlist=[];if(!d.doneSlots)d.doneSlots={};if(!Array.isArray(d.waitlist))d.waitlist=[];if(!d.weeklyUpdate)d.weeklyUpdate={lastAppliedWeek:''};if(!d.settings)d.settings={};if(typeof d.settings.shuffleNonAiringWeekly!=='boolean')d.settings.shuffleNonAiringWeekly=false;if(!Array.isArray(d.rankings))d.rankings=[];d.rankings=d.rankings.map(r=>({...r,animeIds:Array.isArray(r.animeIds)?r.animeIds:[]}));return d;}}}catch(e){}return {anime:structuredClone(initialAnime),schedule:structuredClone(defaultSchedule),doneSlots:{},customExtras:[],waitlist:[],rankings:[],weeklyUpdate:{lastAppliedWeek:''},settings:{shuffleNonAiringWeekly:false}};}const FALLBACK_DB='animeweek-tracker-db-v1';
 function idbRequest(mode, value, key=STORAGE_KEY){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB no está disponible'));return;}const req=indexedDB.open(FALLBACK_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('state'))db.createObjectStore('state');};req.onerror=()=>reject(req.error||new Error('No se pudo abrir la base local'));req.onsuccess=()=>{const db=req.result;let tx;try{tx=db.transaction('state',mode);const store=tx.objectStore('state');const op=mode==='readwrite'?store.put(value,key):store.get(key);op.onsuccess=()=>resolve(op.result);op.onerror=()=>reject(op.error||new Error('Error de almacenamiento'));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||new Error('Error de transacción'));};}catch(err){db.close();reject(err);}};});}
 let saveWarningShown=false;
