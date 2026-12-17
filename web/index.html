@@ -63,7 +63,7 @@
 .today-card-body h3{font-size:14px;line-height:1.3;margin:0 0 5px}
 .today-card-body p{margin:0 0 11px;color:var(--muted);font-size:12px}
 .today-card-body .card-buttons button{font-size:11px}
-.today-empty{border:1px dashed #424966;background:#141725;border-radius:20px;padding:26px;color:var(--muted);text-align:center}
+.today-empty{border:1px dashed #424966;background:#141725;border-radius:20px;padding:26px;color:var(--muted);text-align:center}.welcome-discover-section{margin-top:18px}.welcome-discover-track{display:grid;grid-auto-columns:minmax(145px,17%);grid-auto-flow:column;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:3px 2px 14px}.welcome-discover-card{min-width:0;scroll-snap-align:start;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.welcome-discover-cover{width:100%;height:190px;display:block;object-fit:cover;background:linear-gradient(145deg,#44357e,#167b89)}.welcome-discover-copy{padding:10px}.welcome-discover-copy strong{display:block;font-size:12px;line-height:1.3;min-height:32px}.welcome-discover-copy small{display:block;color:var(--muted);font-size:10px;margin:5px 0 9px}.welcome-discover-copy button{width:100%;font-size:11px;padding:8px 5px}.welcome-discover-loading,.welcome-discover-error{border:1px dashed #424966;border-radius:16px;padding:18px;color:var(--muted);grid-column:1/-1}.library-welcome-empty{text-align:center;padding:34px 18px;margin:12px 0;border:1px dashed #4a5070;border-radius:20px;background:linear-gradient(135deg,#171a29,#20213a)}.library-welcome-art{font-size:42px;color:var(--cyan)}.library-welcome-empty h3{margin:8px 0;font-size:20px}.library-welcome-empty p{color:var(--muted);max-width:440px;margin:0 auto 16px}.library-welcome-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}@media(max-width:760px){.welcome-discover-track{grid-auto-columns:minmax(140px,42%)}.welcome-discover-cover{height:175px}}
 .tabs{display:none!important}
 #weekView,#libraryView,#rulesView{margin-top:6px}
 #weekView .notice{margin-top:0}
@@ -1092,6 +1092,7 @@ body[data-global-theme="dayofdead"] .home-profile{background:radial-gradient(cir
 <div id="coverStatus" class="notice hidden" role="status"></div><section id="homeView">
  <div id="premiumHomeDashboard" class="premium-home">
   <section id="premiumHero" class="premium-hero" aria-label="Continuar viendo"></section>
+  <section id="welcomeDiscoverSection" class="premium-home-section welcome-discover-section hidden" aria-label="Sugerencias de AniList"><div class="premium-section-head"><div><h2>Empieza tu próxima aventura ✨</h2><p>Estrenos de temporada y animes populares para descubrir.</p></div><button type="button" onclick="switchView('discover')">Explorar todo <span>›</span></button></div><div id="welcomeDiscoverTrack" class="welcome-discover-track"><div class="welcome-discover-loading">Cargando sugerencias de AniList…</div></div></section>
   <section class="premium-home-section"><div class="premium-section-head"><h2>Tu plan para hoy ✨</h2><button type="button" onclick="switchView('week')">Ver agenda <span>›</span></button></div><span class="today-chip" id="todayChip">Hoy</span><div id="todayCarousel" class="today-carousel"></div></section>
   <section class="premium-home-section"><div class="premium-section-head"><h2>Continuar viendo</h2><button type="button" onclick="switchView('library')">Ver todos <span>›</span></button></div><div id="premiumContinue" class="premium-continue-grid"></div></section>
   <section class="premium-home-section"><div class="premium-section-head"><h2>Últimos añadidos</h2><button type="button" onclick="switchView('library')">Ver todos <span>›</span></button></div><div id="premiumRecentlyAdded" class="premium-recent-grid"></div></section>
@@ -1166,7 +1167,7 @@ body[data-global-theme="dayofdead"] .home-profile{background:radial-gradient(cir
 <div id="libraryView" class="hidden"><div class="view-heading"><div><h2>Mi biblioteca</h2><p>Tu colección personal, organizada visualmente.</p></div></div><div class="section-title"><div><h2>Tu colección</h2><p>Toca cualquier póster para ver detalles y acciones.</p></div><div class="library-top-actions"><button class="subtle" onclick="switchView('profile');setProfileTab('rankings')">🏆 Mis rankings</button><button class="subtle" onclick="openImportPicker('anilist')">⇧ Importar AniList</button><button class="subtle" onclick="openImportPicker('animeplanet')">⇧ Importar Anime-Planet</button><button class="primary" id="addAnimeBtn2">＋ Añadir anime</button></div></div><details class="library-collapsible library-summary-toggle"><summary><span>📊 Resumen de biblioteca</span><span class="collapse-hint">Mostrar estadísticas</span></summary><div class="library-summary-inner"><div class="library-summary" id="librarySummary" aria-live="polite"></div></div></details>
 <div class="toolbar library-toolbar"><input id="searchInput" placeholder="Buscar en tu colección…" aria-label="Buscar en mi biblioteca"><select id="filterSelect" aria-label="Filtrar por estado"><option value="all">Todos los estados</option><option value="watching">Viendo</option><option value="airing">En emisión</option><option value="planned">Pendientes</option><option value="completed">Completados</option><option value="paused">Pausados</option></select><select id="sortSelect" aria-label="Ordenar biblioteca"><option value="default">Orden original</option><option value="title-asc">Título A–Z</option><option value="title-desc">Título Z–A</option><option value="progress-desc">Más episodios vistos</option><option value="progress-asc">Menos episodios vistos</option><option value="status">Por estado</option><option value="score-desc">Mejor puntuación personal</option><option value="favorites">Favoritos primero</option></select><button class="subtle" id="clearLibraryFilters" type="button">Limpiar</button></div>
 <div id="libraryResultMeta" class="library-result-meta"></div><details class="library-collapsible library-bulk-toggle"><summary><span>☑️ Selección múltiple</span><span class="collapse-hint">Cambiar estado de varios animes</span></summary><div class="library-bulk-inner"><div class="v29-bulk-toolbar"><label><input type="checkbox" id="bulkSelectToggle" onchange="toggleBulkMode(this.checked)"> Activar selección</label><span id="bulkSelectedCount">0 seleccionados</span><div class="library-bulk-controls"><select id="bulkStatusSelect"><option value="">Cambiar estado a…</option><option value="watching">En progreso</option><option value="completed">Terminado</option><option value="planned">Pendiente</option><option value="paused">En pausa</option><option value="airing">En emisión</option></select><button class="primary" onclick="applyBulkStatus()">Aplicar</button><button class="subtle" onclick="clearBulkSelection()">Limpiar</button></div></div></div></details>
-<div id="libraryGrid" class="library-grid poster-library-grid"></div></div>
+<div id="libraryGrid" class="library-grid poster-library-grid"></div><div id="libraryWelcomeEmpty" class="library-welcome-empty hidden"><div class="library-welcome-art">✦</div><h3>Tu biblioteca está esperando su primera historia</h3><p>Busca tus animes favoritos o inspírate con las sugerencias de temporada.</p><div class="library-welcome-actions"><button type="button" class="primary" onclick="addAnime()">＋ Añadir mi primer anime</button><button type="button" onclick="switchView('discover')">Explorar AniList</button></div></div></div>
 <div id="rulesView" class="hidden"><div class="section-title"><div><h2>Tus reglas de seguimiento</h2><p>La agenda respeta estas preferencias y puedes editarlas desde los espacios.</p></div></div><div class="panel"><ul><li>Web app local: no requiere cuenta ni servidor.</li><li>Los cambios se guardan en el almacenamiento local del navegador.</li><li>Para importar Anime-Planet, usa “Importar Anime-Planet” y selecciona el archivo JSON original exportado desde ese sitio.</li><li>Lunes y miércoles: <b>Hajime no Ippo</b> como extra fijo.</li><li>Martes y jueves: <b>Black Clover</b> de la temporada antigua como extra fijo.</li><li>Domingo: extras opcionales <b>The Lonely Snow Widow and the Cursed Ring</b>, <b>My Girlfriend’s Friend</b> y <b>Now That I Can Control Reality With a Mouse Cursor…</b>.</li><li>Dragon Ball Super: Beerus y Mission: Yozakura Family S2 Part II permanecen el domingo.</li><li>Renovación semanal: consulta AniList al abrir la app y presenta una previsualización. No aplica cambios hasta que los confirmes; el progreso visto se conserva.</li></ul><div class="panel" style="margin:14px 0;padding:16px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px"><div><h3 style="margin:0 0 6px">🎲 Variedad semanal de la agenda</h3><p style="margin:0;color:var(--muted);font-size:13px">Cada renovación semanal mezcla los animes que no están en emisión entre los días. Los animes en emisión conservan su día. Los cambios se muestran antes de confirmar.</p></div><label class="switch" style="flex-shrink:0"><input id="shuffleNonAiringWeekly" type="checkbox" onchange="toggleWeeklyShuffle(this.checked)"><span class="slider"></span></label></div><div id="shuffleSettingStatus" class="cover-status" style="margin-top:10px">Desactivado: la agenda mantiene la distribución actual.</div></div><button class="danger" id="clearDataBtn">Borrar todos mis datos</button></div></div>
 <div class="footer">AnimeWeek Tracker v95.28 · Guarda tus respaldos fuera de la aplicación.</div></div></main>
 <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Navegación principal">
@@ -1184,6 +1185,7 @@ body[data-global-theme="dayofdead"] .home-profile{background:radial-gradient(cir
 <script src="agenda-episode-sequence.js"></script>
 <script>
 const STORAGE_KEY='animeweek-tracker-v1';
+let isWelcomeInstall=!localStorage.getItem(STORAGE_KEY);
 const PROFILE_KEY='animeweek-profile-v1';
 let profile={name:'Anime fan',avatar:'',banner:'',featured:[],cardStyle:'aurora'};
 try{
@@ -1224,7 +1226,7 @@ function idbRequest(mode, value, key=STORAGE_KEY){return new Promise((resolve,re
 let saveWarningShown=false;
 function showSaveStatus(message, bad=false){let el=document.getElementById('saveStorageStatus');if(!el){el=document.createElement('div');el.id='saveStorageStatus';el.style.cssText='position:fixed;z-index:99999;left:12px;right:12px;bottom:18px;padding:12px 14px;border-radius:12px;background:#173b32;color:#e9fff6;border:1px solid #39846d;box-shadow:0 8px 28px #0008;font:600 13px/1.4 system-ui';document.body.appendChild(el);}el.style.background=bad?'#512626':'#173b32';el.style.borderColor=bad?'#b85c5c':'#39846d';el.textContent=message;clearTimeout(window.__saveStatusTimer);window.__saveStatusTimer=setTimeout(()=>el.remove(),7000);}
 let storageWarningShown=false, saveSequence=0;
-function save(){const snapshot=JSON.stringify(data);const seq=++saveSequence;let localOk=false;try{localStorage.setItem(STORAGE_KEY,snapshot);localOk=true;}catch(e){console.warn('localStorage no disponible o sin espacio; se usará IndexedDB.',e);}
+function save(){const snapshot=JSON.stringify(data);const seq=++saveSequence;let localOk=false;try{localStorage.setItem(STORAGE_KEY,snapshot);localOk=true;isWelcomeInstall=false;}catch(e){console.warn('localStorage no disponible o sin espacio; se usará IndexedDB.',e);}
  // Guardar también en IndexedDB para tener una segunda copia local. No bloquea la interfaz.
  idbRequest('readwrite',snapshot,STORAGE_KEY).then(()=>{if(!localOk&&!storageWarningShown){storageWarningShown=true;showSaveStatus('Tus cambios se guardaron en la base local alternativa. Exporta una copia JSON desde Ajustes para mayor seguridad.');}}).catch(err=>{console.error('Falló IndexedDB.',err);if(!localOk&&seq===saveSequence&&!storageWarningShown){storageWarningShown=true;showSaveStatus('No se pudo confirmar el guardado local. Exporta una copia JSON ahora; evita cerrar esta pestaña hasta hacerlo.',true);}});
  render();}
@@ -1234,6 +1236,7 @@ async function restoreFallbackStorage(){
  try{
    const fallback=await idbRequest('readonly',undefined,STORAGE_KEY);
    if(!localValid&&fallback){
+     isWelcomeInstall=false;
      const parsed=typeof fallback==='string'?JSON.parse(fallback):fallback;
      if(parsed&&Array.isArray(parsed.anime)&&parsed.schedule&&typeof parsed.schedule==='object'){
        data=parsed;
@@ -1385,6 +1388,7 @@ function renderLibrary(){
  if(meta)meta.textContent=`${arr.length} de ${all.length} animes`+(f!=='all'?' · '+labelStatus(f):'')+(q?' · Búsqueda: «'+q+'»':'');
  const grid=document.getElementById('libraryGrid');if(!grid)return;document.body.classList.toggle('bulk-mode',!!v29BulkMode);
  grid.innerHTML=arr.map(a=>{const c=a.colors||['#44357e','#167b89'];const watched=Math.max(0,Number(a.watched)||0);const percent=a.status==='completed'?100:Math.min(100,watched*5);const cover=a.cover?`<img loading="lazy" src="${esc(a.cover)}" alt="Portada de ${esc(a.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">`:'';return `<article class="poster-library-card ${window.__v29BulkSelected?.has(a.id)?'bulk-picked':''}" aria-label="${esc(a.title)}"><div class="poster-library-art" role="button" tabindex="0" onclick="openLibraryDetail('${esc(a.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLibraryDetail('${esc(a.id)}') }" style="--c1:${esc(c[0])};--c2:${esc(c[1])}">${cover}<div class="poster-library-fallback" ${a.cover?'style="display:none"':''}>✦</div><input class="bulk-check" type="checkbox" aria-label="Seleccionar ${esc(a.title)}" ${window.__v29BulkSelected?.has(a.id)?'checked':''} onclick="event.stopPropagation()" onchange="setBulkSelected('${esc(a.id)}',this.checked,this)"><span class="poster-library-status">${esc(labelStatus(a.status))}</span><button type="button" class="poster-library-fav ${a.favorite?'active':''}" title="${a.favorite?'Quitar de favoritos':'Marcar favorito'}" aria-label="${a.favorite?'Quitar de favoritos':'Marcar favorito'}" onclick="event.stopPropagation();toggleLibraryFavorite('${esc(a.id)}')">${a.favorite?'♥':'♡'}</button><div class="poster-library-bottom"><div class="poster-library-title">${esc(a.title)}</div><div class="poster-library-progress"><span style="width:${percent}%"></span></div><div class="poster-library-meta"><span>${watched} vistos</span><span>${Number(a.personalScore??a.score)>0?'★ '+esc(a.personalScore??a.score):a.airingDay?esc(a.airingDay):'Anime'}</span></div></div></div><select class="poster-quick-status" aria-label="Cambiar estado de ${esc(a.title)}" title="Cambiar estado" onclick="event.stopPropagation()" onchange="quickSetLibraryStatus('${esc(a.id)}',this.value)"><option value="watching" ${a.status==='watching'?'selected':''}>▶ Viendo</option><option value="completed" ${a.status==='completed'?'selected':''}>✓ Visto</option><option value="planned" ${a.status==='planned'?'selected':''}>＋ Pendiente</option></select></article>`}).join('')||'<div class="empty">No hay animes con estos filtros. Prueba otra búsqueda o pulsa «Limpiar».</div>';
+ const welcome=document.getElementById('libraryWelcomeEmpty');if(welcome)welcome.classList.toggle('hidden',all.length!==0);
 }
 function toggleLibraryFavorite(id){const a=anime(id);if(!a)return;a.favorite=!a.favorite;save();}
 function addToWaitlistFromLibrary(id){const a=anime(id);if(!a)return;if(isScheduled(id)){alert('Este anime ya está en la agenda.');return}if((data.waitlist||[]).some(x=>x.id===id)){alert('Este anime ya está en la lista de espera.');return}queueEntry(id,a.airingDay?'airing':'random');save();closeModal();switchView('week');}
@@ -1785,6 +1789,7 @@ function getTodayName(){
 }
 function renderPremiumHome(){
  const hero=document.getElementById('premiumHero');if(!hero)return;
+ loadWelcomeDiscover();
  const all=Array.isArray(data.anime)?data.anime:[];
  const watched=all.filter(a=>['watching','airing'].includes(a.status)).sort((a,b)=>(Number(b.lastProgressAt)||0)-(Number(a.lastProgressAt)||0)||(Number(b.watched)||0)-(Number(a.watched)||0));
  const pending=all.filter(a=>['planned','pending'].includes(a.status)).sort((a,b)=>(Number(b.score||b.personalScore||0))-(Number(a.score||a.personalScore||0)));
@@ -1879,7 +1884,7 @@ function renderHome(){
    const isDone=!!data.doneSlots[trackKey];
    const action=slot.kind==='main'?`toggleSlot('${day}',${slot.index},'main')`:slot.kind==='optional'?`toggleOptional('${a.id}')`:`toggleFixed(${slot.index})`;
    return `<article class="today-card">${poster(a)}<div class="today-card-body"><h3>${esc(a.title)}</h3><p>${esc(slot.ep||('Episodio '+(a.watched+1)))} ${slot.label?'· '+esc(slot.label):''}</p><div class="card-buttons"><button class="primary" onclick="${action}">${isDone?'↶ Desmarcar':'✓ Marcar visto'}</button><button onclick="editAnime('${a.id}')">Editar</button></div>${isDone?'<div class="progress-feedback">Progreso actualizado ✓</div>':''}</div></article>`;
- }).join('')||'<div class="today-empty">🌙 No tienes episodios en tu agenda para hoy. Puedes revisar tu agenda completa o descansar un poco.</div>';
+ }).join('')||'<div class="today-empty"><strong>¡Tu semana comienza aquí!</strong> Añade un anime para empezar a organizar tus episodios.<br><button class="primary" type="button" onclick="addAnime()">＋ Añadir anime</button><button type="button" onclick="switchView(\'discover\')">Explorar sugerencias</button></div>';
  const continueList=data.anime.filter(a=>['watching','airing'].includes(a.status)).sort((a,b)=>(Number(b.lastProgressAt)||0)-(Number(a.lastProgressAt)||0)||(Number(b.watched)||0)-(Number(a.watched)||0)).slice(0,12);
  document.getElementById('continueCarousel').innerHTML=continueList.map(a=>{const watched=Math.max(0,Number(a.watched)||0),total=Number(a.episodes)||Number(a.totalEpisodes)||0,pct=total>0?Math.min(100,Math.round(watched/total*100)):0;return `<article class="continue-v26-card"><div>${a.cover?`<img class="continue-v26-cover" src="${esc(a.cover)}" alt="Portada de ${esc(a.title)}" loading="lazy" onerror="this.style.display='none'">`:`<div class="continue-v26-cover" aria-hidden="true"></div>`}</div><div class="continue-v26-copy"><h3>${esc(a.title)}</h3><div class="continue-v26-meta">${watched} episodios vistos · ${esc(labelStatus(a.status))}</div>${total>0?`<div class="continue-v26-progress" aria-label="${pct}% completado"><span style="width:${pct}%"></span></div><div class="continue-v26-meta">${pct}% · ${Math.max(0,total-watched)} por ver</div>`:'<div class="continue-v26-meta">Siguiente: episodio '+(watched+1)+'</div>'}<div class="continue-v26-actions"><button class="primary" onclick="increment('${esc(a.id)}')">＋ Episodio visto</button><button onclick="openLibraryDetail('${esc(a.id)}')">Ver ficha</button></div></div></article>`}).join('')||'<div class="continue-v26-empty">No tienes animes en progreso. Cambia un anime a «Viendo» o «En emisión» desde tu biblioteca para que aparezca aquí.</div>';
  renderPremiumHome();
@@ -1914,6 +1919,53 @@ const DISCOVER_QUERY=`query ($search:String,$sort:[MediaSort],$page:Int,$perPage
 const DISCOVER_SHELF_FIELDS=`id title { userPreferred english romaji native } synonyms isAdult coverImage { extraLarge large medium } averageScore popularity episodes seasonYear season format status genres`;
 const DISCOVER_TRENDING_QUERY=`query($season:MediaSeason,$year:Int){Page(page:1,perPage:20){media(type:ANIME,season:$season,seasonYear:$year,sort:POPULARITY_DESC,isAdult:false){${DISCOVER_SHELF_FIELDS}}}}`;
 const DISCOVER_POPULAR_QUERY=`query{Page(page:1,perPage:20){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false){${DISCOVER_SHELF_FIELDS}}}}`;
+const WELCOME_DISCOVER_CACHE_KEY='animeweek-welcome-discover-v1';
+let welcomeDiscoverItems=[],welcomeDiscoverPromise=null,welcomeDiscoverLoaded=false;
+function renderWelcomeDiscover(){
+ const section=document.getElementById('welcomeDiscoverSection'),track=document.getElementById('welcomeDiscoverTrack');
+ if(!section||!track)return;
+ const visible=isWelcomeInstall||!Array.isArray(data.anime)||data.anime.length===0;
+ section.classList.toggle('hidden',!visible);if(!visible)return;
+ const items=welcomeDiscoverItems.filter(item=>!discoverIsInLibrary(item)).slice(0,10);
+ if(!items.length){track.innerHTML='<div class="welcome-discover-error">No encontramos sugerencias por ahora. Puedes explorar AniList o volver a intentarlo.</div>';return;}
+ track.innerHTML=items.map(item=>{
+  const id=Number(item.id),title=discoverTitle(item),cover=discoverCover(item);
+  const meta=[item.seasonYear||discoverYear(item),item.averageScore?'★ '+(item.averageScore/10).toFixed(1):'',item.format?String(item.format).replace(/_/g,' '):''].filter(Boolean).join(' · ');
+  return '<article class="welcome-discover-card"><img class="welcome-discover-cover" src="'+esc(cover)+'" alt="Portada de '+esc(title)+'" loading="lazy" onerror="this.style.opacity=\'.25\'"><div class="welcome-discover-copy"><strong>'+esc(title)+'</strong><small>'+esc(meta||'Recomendación AniList')+'</small><button class="primary" type="button" onclick="addWelcomeAnime('+id+')">＋ Añadir</button></div></article>';
+ }).join('');
+}
+async function loadWelcomeDiscover(force=false){
+ const section=document.getElementById('welcomeDiscoverSection');if(!section)return;
+ const visible=isWelcomeInstall||!Array.isArray(data.anime)||data.anime.length===0;
+ section.classList.toggle('hidden',!visible);if(!visible)return;
+ if(welcomeDiscoverLoaded&&!force){renderWelcomeDiscover();return;}
+ if(welcomeDiscoverPromise&&!force)return welcomeDiscoverPromise;
+ welcomeDiscoverPromise=(async()=>{
+  const now=Date.now();
+  if(!force){try{const saved=JSON.parse(localStorage.getItem(WELCOME_DISCOVER_CACHE_KEY)||'null');if(saved&&now-Number(saved.savedAt)<12*60*60*1000&&Array.isArray(saved.items)&&saved.items.length){welcomeDiscoverItems=saved.items;welcomeDiscoverLoaded=true;renderWelcomeDiscover();return;}}catch(_){}}
+  const track=document.getElementById('welcomeDiscoverTrack');if(track)track.innerHTML='<div class="welcome-discover-loading">Buscando animes de temporada y populares en AniList…</div>';
+  try{
+   const season=getAniListSeason(),year=new Date().getFullYear();
+   let trending=await discoverRequest(DISCOVER_TRENDING_QUERY,{season,year});
+   let combined=trending.slice();
+   if(combined.length<10){const popular=await discoverRequest(DISCOVER_POPULAR_QUERY,{});const ids=new Set(combined.map(x=>Number(x.id)));popular.forEach(x=>{if(!ids.has(Number(x.id))){ids.add(Number(x.id));combined.push(x);}});}
+   welcomeDiscoverItems=combined.filter(x=>!x.isAdult&&discoverCover(x)).slice(0,24);
+   welcomeDiscoverLoaded=true;
+   try{localStorage.setItem(WELCOME_DISCOVER_CACHE_KEY,JSON.stringify({savedAt:now,items:welcomeDiscoverItems}));}catch(_){}
+   renderWelcomeDiscover();
+  }catch(error){
+   console.warn('No se pudieron cargar las sugerencias iniciales de AniList.',error);
+   if(track)track.innerHTML='<div class="welcome-discover-error">No pudimos conectar con AniList. Comprueba tu conexión y vuelve a intentarlo. <button type="button" onclick="loadWelcomeDiscover(true)">Reintentar</button></div>';
+  }
+ })().finally(()=>{welcomeDiscoverPromise=null;});
+ return welcomeDiscoverPromise;
+}
+function addWelcomeAnime(remoteId){
+ const item=welcomeDiscoverItems.find(x=>Number(x.id)===Number(remoteId));if(!item)return;
+ franchiseRemoteCache.set(Number(item.id),item);
+ addFranchiseAnime(Number(item.id),'welcome');
+}
+
 const DISCOVER_TOP_QUERY=`query{Page(page:1,perPage:20){media(type:ANIME,sort:SCORE_DESC,averageScore_greater:75,popularity_greater:1000,isAdult:false){${DISCOVER_SHELF_FIELDS}}}}`;
 const DISCOVER_GENRE_QUERY=`query($ids:[Int]){Page(page:1,perPage:30){media(id_in:$ids,type:ANIME,isAdult:false){id genres}}}`;
 const DISCOVER_PERSONAL_QUERY=`query($genres:[String]){Page(page:1,perPage:50){media(type:ANIME,genre_in:$genres,sort:POPULARITY_DESC,isAdult:false){${DISCOVER_SHELF_FIELDS}}}}`;
