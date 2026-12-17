@@ -1,8 +1,8 @@
 {
   "name": "animeweek-tracker",
-  "version": "95.30.3",
+  "version": "95.31.0",
   "private": true,
-  "description": "AnimeWeek Tracker v95.30.3 adds continuity-aware scheduling, protected airing priority, safe waitlist promotion, and isolated Android test builds.",
+  "description": "AnimeWeek Tracker v95.31.0 adds continuity-aware scheduling, protected airing priority, safe waitlist promotion, and isolated Android test builds.",
   "scripts": {
     "android:add": "cap add android",
     "sync": "cap sync android",
