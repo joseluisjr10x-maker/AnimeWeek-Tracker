@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version name to build (for example 95.30.2)
+        description: Version name to build (for example 95.31.0)
         required: true
         default: '95.31.0'
         type: string
