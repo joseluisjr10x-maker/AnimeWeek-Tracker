@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const engine=require('../web/agenda-waitlist.js');
+const days=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+const list=[{id:'normal'},{id:'airing'},{id:'normal2'}];
+const ranked=engine.rankEntries(list,id=>({id}),a=>a.id==='airing'?'jueves':'');
+assert.deepEqual(ranked.map(x=>x.entry.id),['airing','normal','normal2'],'Las emisiones confirmadas deben encabezar la espera y conservar FIFO entre iguales.');
+const open=engine.choosePromotionDay({status:'planned'},days,d=>d==='miércoles'||d==='viernes',d=>d==='miércoles'?1:0,()=> '');
+assert.equal(open,'viernes','Promueve a un día libre con menor carga.');
+assert.equal(engine.choosePromotionDay({status:'airing'},days,()=>true,()=>0,()=>''),null,'Una emisión sin día confirmado no se asigna arbitrariamente.');
+assert.equal(engine.choosePromotionDay({status:'airing'},days,d=>d==='jueves',()=>0,()=> 'jueves'),'jueves','La emisión confirmada solo se promueve en su día.');
+assert.deepEqual(engine.replacementPlan({status:'planned'},'lunes',days,d=>d==='martes',()=>''),{action:'move-old',day:'martes'},'Mover el anime anterior a un día libre antes de reemplazar.');
+assert.equal(engine.replacementPlan({status:'planned'},'lunes',days,()=>false,()=> '').action,'queue-old','Si no hay espacio alternativo, conservar el anime en espera.');
+assert.equal(engine.replacementPlan({status:'airing'},'jueves',days,()=>true,()=> 'jueves').action,'protect','No desplazar una emisión confirmada de su día.');
+console.log('OK: prioridad de emisiones, promoción segura y reemplazos sin desplazamientos.');

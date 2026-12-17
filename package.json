@@ -1,8 +1,8 @@
 {
   "name": "animeweek-tracker",
-  "version": "95.30.2",
+  "version": "95.31.0",
   "private": true,
-  "description": "AnimeWeek Tracker v95.30.2 removes dark logo rims and adds opt-in background notifications for new GitHub releases.",
+  "description": "AnimeWeek Tracker v95.31.0 adds continuity-aware scheduling, protected airing priority, safe waitlist promotion, and isolated Android test builds.",
   "scripts": {
     "android:add": "cap add android",
     "sync": "cap sync android",
@@ -10,8 +10,12 @@
     "doctor": "cap doctor",
     "test:weekly-integrity": "node tests/weekly-integrity.test.cjs",
     "test:update-center": "node tests/update-center.test.cjs",
-    "test:all": "npm run test:weekly-integrity && npm run test:update-center && npm run test:agenda-priority",
-    "test:agenda-priority": "node tests/agenda-priority.test.cjs"
+    "test:all": "node tests/weekly-integrity.test.cjs && node tests/update-center.test.cjs && node tests/agenda-priority.test.cjs && npm run test:continuity && npm run test:waitlist && npm run test:episode-sequence && npm run test:anime-detail",
+    "test:agenda-priority": "node tests/agenda-priority.test.cjs",
+    "test:continuity": "node tests/agenda-continuity.test.cjs",
+    "test:waitlist": "node tests/agenda-waitlist.test.cjs",
+    "test:episode-sequence": "node tests/agenda-episode-sequence.test.cjs",
+    "test:anime-detail": "node tests/anime-detail-rating.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
