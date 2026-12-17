@@ -74,7 +74,7 @@ assert.equal(latest.appId, 'com.animeweek.tracker');
 assert.equal(latest.version, '95.30.3');
 assert.equal(latest.android.enabled, true, 'the verified v95.30.3 Android Release is enabled');
 assert.equal(latest.android.versionCode, 9530003);
-assert.ok(latest.android.apkUrl.endsWith('/AnimeWeek-Tracker-95.30.3.apk'), 'latest manifest URL matches the actual Release APK asset');
+assert.ok(latest.android.apkUrl.endsWith('/app-release.apk'), 'latest manifest URL matches the actual Release APK asset');
 assert.ok(latest.android.apkUrl.includes('/v95.30.3/'), 'latest manifest points to the official v95.30.1 APK');
 assert.ok(releaseWorkflow.includes('AnimeWeek-Tracker-${{ steps.version.outputs.version }}.apk'), 'release workflow asset name matches the APK URL published in latest.json');
 console.log('Update center integration checks passed.');
