@@ -2,7 +2,7 @@
   "name": "animeweek-tracker",
   "version": "95.31.1",
   "private": true,
-  "description": "AnimeWeek Tracker v95.31.1 adds continuity-aware scheduling, protected airing priority, safe waitlist promotion, and isolated Android test builds.",
+  "description": "AnimeWeek Tracker v95.31.1 adds continuity-aware scheduling, protected airing priority, safe waitlist promotion, and isolated Android test builds, and fixed stale fixed-extra assignments after anime deletion.",
   "scripts": {
     "android:add": "cap add android",
     "sync": "cap sync android",
