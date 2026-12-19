@@ -6,6 +6,7 @@ on:
       - feature/agenda-management-rebuild
       - feature/anime-detail-center-95.31
       - fix/fixed-extras-orphan-cleanup
+      - fix/storage-and-fixed-extras-persistence
   workflow_dispatch:
 
 permissions:
