@@ -214,7 +214,7 @@ jobs:
             'channel': 'stable',
             'publishedAt': __import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat(),
             'releaseName': 'AnimeWeek Tracker ' + version,
-            'releaseNotes': 'AnimeWeek Tracker 95.31.0: bienvenida para instalaciones nuevas, sugerencias AniList, búsqueda más robusta, recomendaciones en fichas, calificaciones personales y listas personalizadas. Incluye APK Android verificada y firmada.',
+            'releaseNotes': f'AnimeWeek Tracker {version}: corrige la persistencia de respaldos importados al reiniciar la aplicación y conserva los Extras fijos correctamente. Incluye APK Android verificada y firmada.',
             'releaseUrl': os.environ['RELEASE_URL'],
             'minimumSupportedVersion': '95.28.0',
             'web': {'enabled': False, 'version': version, 'url': '', 'sha256': ''},
