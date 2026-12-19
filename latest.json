@@ -4,7 +4,7 @@
   "version": "95.31.1",
   "versionCode": 9531001,
   "channel": "stable",
-  "publishedAt": "2026-12-19T20:29:34.730479+00:00",
+  "publishedAt": "2026-12-19T20:31:17.894394+00:00",
   "releaseName": "AnimeWeek Tracker 95.31.1",
   "releaseNotes": "AnimeWeek Tracker 95.31.0: bienvenida para instalaciones nuevas, sugerencias AniList, búsqueda más robusta, recomendaciones en fichas, calificaciones personales y listas personalizadas. Incluye APK Android verificada y firmada.",
   "releaseUrl": "https://github.com/joseluisjr10x-maker/AnimeWeek-Tracker/releases/tag/v95.31.1",
@@ -19,7 +19,7 @@
     "enabled": true,
     "versionCode": 9531001,
     "apkUrl": "https://github.com/joseluisjr10x-maker/AnimeWeek-Tracker/releases/download/v95.31.1/AnimeWeek-Tracker-95.31.1.apk",
-    "sha256": "15582e18d2f4a02ac3e325f64256821c9116ff3c4836fc94b06804f6d695a691",
+    "sha256": "d377607e171b72be0ff5412ad954b5308f182561b49f568f18f36f05b5368be1",
     "packageName": "com.animeweek.tracker",
     "signingRequired": true,
     "notes": "APK verificada contra el certificado del keystore configurado."
