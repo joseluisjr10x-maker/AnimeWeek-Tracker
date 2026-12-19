@@ -3677,7 +3677,12 @@ async function saveNewAnime(extra={}){
  if(extra.returnSlot){window.selectedWeekDay=extra.returnSlot.day;switchView('week');setWeekDay(extra.returnSlot.day)}
 }
 
-function deleteAnime(id){if(!confirm('¿Eliminar este anime de tu biblioteca? Los espacios que lo usan quedarán vacíos.'))return;data.anime=data.anime.filter(a=>a.id!==id);Object.keys(data.schedule).forEach(d=>data.schedule[d]=data.schedule[d].map(s=>s.id===id?{id:'',ep:'Elegir reemplazo'}:s));save();closeModal()}
+function deleteAnime(id){if(!confirm('¿Eliminar este anime de tu biblioteca? Los espacios que lo usan quedarán vacíos.'))return;data.anime=data.anime.filter(a=>String(a.id)!==String(id));Object.keys(data.schedule).forEach(d=>data.schedule[d]=data.schedule[d].map(s=>String(s?.id)===String(id)?{id:'',ep:'Elegir reemplazo'}:s));
+ // Eliminar también la referencia persistida en Extras fijos: de lo contrario el límite del día sigue ocupado aunque el anime ya no exista.
+ const fixedBefore=fixed.length;fixed.splice(0,fixed.length,...fixed.filter(x=>x&&String(x.id)!==String(id)));
+ if(Array.isArray(stagedFixedExtras))stagedFixedExtras=stagedFixedExtras.filter(x=>x&&String(x.id)!==String(id));
+ if(fixed.length!==fixedBefore){try{localStorage.setItem('animeweek-fixed-extras-v1',JSON.stringify(fixed));}catch(e){console.warn('No se pudo persistir la limpieza de Extras fijos.',e);}}
+ save();closeModal()}
 function replaceAnime(id){
  const a=anime(id);if(!a)return;
  openVisualAnimePicker({title:'Cambiar anime',currentId:'',replaceId:id,onPick:'replace'});
@@ -4110,7 +4115,7 @@ function saveFixedExtrasConfig(){
  try{localStorage.setItem('animeweek-fixed-extras-v1',JSON.stringify(fixed));}catch(e){}
  save();render();window.__fixedExtraLimitsDraft=null;stagedFixedExtras=[];closeModal();
 }
-try{const savedFixed=JSON.parse(localStorage.getItem('animeweek-fixed-extras-v1')||'null');if(Array.isArray(savedFixed)&&typeof fixed!=='undefined')fixed.splice(0,fixed.length,...savedFixed.map(x=>({...x,day:String(x.day||'').toLowerCase()})));}catch(e){}
+try{const savedFixed=JSON.parse(localStorage.getItem('animeweek-fixed-extras-v1')||'null');if(Array.isArray(savedFixed)&&typeof fixed!=='undefined'){const validFixed=savedFixed.filter(x=>x&&x.id!=null&&Array.isArray(data.anime)&&data.anime.some(a=>String(a.id)===String(x.id))).map(x=>({...x,day:String(x.day||'').toLowerCase()}));fixed.splice(0,fixed.length,...validFixed);if(validFixed.length!==savedFixed.length)localStorage.setItem('animeweek-fixed-extras-v1',JSON.stringify(validFixed));}}catch(e){console.warn('No se pudieron depurar las asignaciones de Extras fijos.',e)}
 </script>
 <script id="v95-unified-anime-explorer">
 // v95: el buscador global, Añadir anime y Descubrir comparten un único explorador superpuesto.
