@@ -5,6 +5,7 @@ on:
     branches:
       - feature/agenda-management-rebuild
       - feature/anime-detail-center-95.31
+      - fix/fixed-extras-orphan-cleanup
   workflow_dispatch:
 
 permissions:
