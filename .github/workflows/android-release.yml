@@ -181,10 +181,12 @@ jobs:
         run: |
           set -euo pipefail
           APK="${{ steps.verify.outputs.apk }}"
+          APK_ASSET="$RUNNER_TEMP/AnimeWeek-Tracker-$VERSION.apk"
+          cp "$APK" "$APK_ASSET"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK#AnimeWeek-Tracker-$VERSION.apk" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$TAG" "$APK_ASSET" --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$TAG" "$APK#AnimeWeek-Tracker-$VERSION.apk" --title "AnimeWeek Tracker $VERSION" --generate-notes --target main --repo "$GITHUB_REPOSITORY"
+            gh release create "$TAG" "$APK_ASSET" --title "AnimeWeek Tracker $VERSION" --generate-notes --target main --repo "$GITHUB_REPOSITORY"
           fi
 
       - name: Update latest.json on main
