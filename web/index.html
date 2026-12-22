@@ -1361,7 +1361,7 @@ function renderLibrary(){
  let sort=document.getElementById('sortSelect')?.value||'default';
  const all=data.anime||[];
  const sortControl=document.getElementById('sortSelect');
- if(sortControl){sortControl.querySelectorAll('[data-completed-only]').forEach(option=>option.disabled=f!=='completed');if(f!=='completed'&&['completed-recent','completed-oldest'].includes(sort)){sort='default';sortControl.value='default';}}
+ if(sortControl){sortControl.querySelectorAll('[data-completed-only]').forEach(option=>option.disabled=f!=='completed');if(f==='completed'&&sort==='default'){sort='completed-recent';sortControl.value=sort;}if(f!=='completed'&&['completed-recent','completed-oldest'].includes(sort)){sort='default';sortControl.value='default';}}
  const counts={all:all.length,watching:0,airing:0,completed:0,paused:0,planned:0,favorites:all.filter(a=>a.favorite).length};
  all.forEach(a=>{if(Object.prototype.hasOwnProperty.call(counts,a.status))counts[a.status]++});
  const summary=document.getElementById('librarySummary');
