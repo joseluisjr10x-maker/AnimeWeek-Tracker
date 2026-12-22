@@ -1,11 +1,11 @@
-/* AnimeWeek Tracker — GitHub update center, v95.31.2 */
+/* AnimeWeek Tracker — GitHub update center, v95.31.4 */
 (function installAnimeWeekUpdateCenter() {
   'use strict';
   if (window.__animeWeekUpdateCenterInstalled) return;
   window.__animeWeekUpdateCenterInstalled = true;
 
   var APP_ID = 'com.animeweek.tracker';
-  var APP_VERSION = '95.31.3';
+  var APP_VERSION = '95.31.4';
   var OWNER = 'joseluisjr10x-maker';
   var REPO = 'AnimeWeek-Tracker';
   var MANIFEST_URL = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/main/latest.json';
@@ -95,8 +95,8 @@
       '<div class="aw-update-head"><div><div style="font-size:11px;letter-spacing:1.3px;color:var(--muted)">ANIMEWEEK TRACKER</div><h2 id="awUpdateTitle">Centro de actualizaciones</h2></div>' +
       '<button type="button" class="aw-update-muted" id="awUpdateClose" aria-label="Cerrar">✕</button></div>' +
       '<div class="aw-update-box"><div style="font-size:12px;color:var(--muted)">Versión instalada</div><div class="aw-update-version">v' + APP_VERSION + '</div><div id="awUpdateStatus" role="status" aria-live="polite">Listo para consultar GitHub.</div></div>' +
-      '<div id="awUpdateResult"></div><div class="aw-update-actions"><button type="button" class="aw-update-primary" id="awUpdateCheck">Buscar actualizaciones</button><button type="button" class="aw-update-muted" id="awUpdateReleases">Ver Releases</button><button type="button" class="aw-update-muted" id="awUpdateNotifications">Activar avisos</button></div>' +
-      '<p style="font-size:11px;margin:14px 0 0">Los avisos revisan GitHub aproximadamente cada 12 horas cuando hay conexión. Android puede pedir permiso para mostrar notificaciones.</p>' +
+      '<div id="awUpdateResult"></div><div class="aw-update-actions"><button type="button" class="aw-update-primary" id="awUpdateCheck">Buscar actualizaciones</button><button type="button" class="aw-update-muted" id="awUpdateReleases">Ver Releases</button><button type="button" class="aw-update-muted" id="awUpdateNotifications">Activar avisos de actualizaciones</button><button type="button" class="aw-update-muted" id="awAiringNotifications">Activar avisos de episodios</button></div>' +
+      '<p style="font-size:11px;margin:14px 0 0">Los avisos de actualizaciones consultan GitHub aproximadamente cada 12 horas; los de episodios consultan AniList aproximadamente cada 6 horas. Android puede pedir permiso para mostrar notificaciones.</p>' +
       '<p style="font-size:11px;margin:8px 0 0">La APK se verifica antes de abrir el instalador. Android siempre solicita tu confirmación y requiere que el certificado coincida con el de la aplicación instalada.</p></section>';
     document.body.appendChild(overlay);
     overlay.addEventListener('click', function (event) { if (event.target === overlay) close(); });
@@ -124,6 +124,28 @@
       });
       refreshNotificationButton();
     }
+
+    var airingButton = overlay.querySelector('#awAiringNotifications');
+    if (!window.AndroidUpdateInstaller ||
+        typeof window.AndroidUpdateInstaller.enableAiringNotifications !== 'function') {
+      airingButton.hidden = true;
+    } else {
+      airingButton.addEventListener('click', function () {
+        var enabled = false;
+        try {
+          enabled = typeof window.AndroidUpdateInstaller.areAiringNotificationsEnabled === 'function' &&
+            window.AndroidUpdateInstaller.areAiringNotificationsEnabled();
+        } catch (_) { }
+        if (enabled) {
+          window.AndroidUpdateInstaller.disableAiringNotifications();
+        } else {
+          setStatus('Solicitando permiso para avisarte cuando haya nuevos episodios…', false);
+          window.AndroidUpdateInstaller.enableAiringNotifications();
+        }
+        refreshAiringNotificationButton();
+      });
+      refreshAiringNotificationButton();
+    }
     return overlay;
   }
 
@@ -145,7 +167,21 @@
       enabled = typeof window.AndroidUpdateInstaller.areUpdateNotificationsEnabled === 'function' &&
         window.AndroidUpdateInstaller.areUpdateNotificationsEnabled();
     } catch (_) { }
-    button.textContent = enabled ? 'Desactivar avisos automáticos' : 'Activar avisos automáticos';
+    button.textContent = enabled ? 'Desactivar avisos de actualizaciones' : 'Activar avisos de actualizaciones';
+    button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    refreshAiringNotificationButton();
+  }
+
+  function refreshAiringNotificationButton() {
+    if (!overlay) return;
+    var button = overlay.querySelector('#awAiringNotifications');
+    if (!button || !window.AndroidUpdateInstaller) return;
+    var enabled = false;
+    try {
+      enabled = typeof window.AndroidUpdateInstaller.areAiringNotificationsEnabled === 'function' &&
+        window.AndroidUpdateInstaller.areAiringNotificationsEnabled();
+    } catch (_) { }
+    button.textContent = enabled ? 'Desactivar avisos de episodios' : 'Activar avisos de episodios';
     button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
   }
 
