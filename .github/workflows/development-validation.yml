@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - feature/agenda-management-rebuild
-      - feature/completed-library-sort-95313
+      - feature/completed-library-sort-95313\n      - feature/notifications-in-app-updater-95314
       - feature/anime-detail-center-95.31
       - fix/fixed-extras-orphan-cleanup
       - fix/storage-and-fixed-extras-persistence
