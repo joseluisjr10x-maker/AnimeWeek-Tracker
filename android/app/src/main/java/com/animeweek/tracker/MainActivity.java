@@ -83,11 +83,16 @@ public class MainActivity extends BridgeActivity {
             int[] grantResults
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == UpdateInstaller.REQUEST_POST_NOTIFICATIONS &&
-                animeWeekUpdateInstaller != null) {
+        if (animeWeekUpdateInstaller != null &&
+                (requestCode == UpdateInstaller.REQUEST_POST_NOTIFICATIONS ||
+                 requestCode == UpdateInstaller.REQUEST_AIRING_NOTIFICATIONS)) {
             boolean granted = grantResults.length > 0 &&
                     grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
-            animeWeekUpdateInstaller.onNotificationPermissionResult(granted);
+            if (requestCode == UpdateInstaller.REQUEST_POST_NOTIFICATIONS) {
+                animeWeekUpdateInstaller.onNotificationPermissionResult(granted);
+            } else {
+                animeWeekUpdateInstaller.onAiringNotificationPermissionResult(granted);
+            }
         }
     }
 
