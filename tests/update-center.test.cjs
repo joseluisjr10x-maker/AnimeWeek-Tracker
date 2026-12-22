@@ -10,6 +10,8 @@ const main = read('android/app/src/main/java/com/animeweek/tracker/MainActivity.
 const installer = read('android/app/src/main/java/com/animeweek/tracker/UpdateInstaller.java');
 const backupBridge = read('android/app/src/main/java/com/animeweek/tracker/BackupBridge.java');
 const notificationWorker = read('android/app/src/main/java/com/animeweek/tracker/UpdateCheckWorker.java');
+const airingWorker = read('android/app/src/main/java/com/animeweek/tracker/AiringEpisodeCheckWorker.java');
+const airingBridge = read('web/airing-notifications.js');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const gradle = read('android/app/build.gradle');
 const paths = read('android/app/src/main/res/xml/file_paths.xml');
@@ -27,12 +29,12 @@ assert.match(backupBridge, /saveJson\(String filename, String json, String callb
 assert.match(backupBridge, /callback\(\{success:/, 'native backup bridge confirms completion to the web app');
 assert.match(index, /appBrandLogoImage/, 'theme-aware brand logo is present');
 assert.match(index, /v95-29-festive-wallpaper-and-theme-logos/, 'festive background wallpaper is present');
-assert.ok(updater.includes("APP_VERSION = '95.31.3'"), 'updater reports the current app version');
+assert.ok(updater.includes("APP_VERSION = '95.31.4'"), 'updater reports the current app version');
 assert.match(updater, /raw\.githubusercontent\.com/, 'updater reads the GitHub manifest');
 assert.match(updater, /AndroidUpdateInstaller\.downloadAndInstall/, 'updater calls the native Android installer');
 assert.match(main, /"AndroidUpdateInstaller"/, 'MainActivity exposes the native update bridge');
 assert.match(installer, /setLauncherTheme/, 'native bridge can switch the launcher icon with the selected theme');
-assert.ok(installer.includes('95.31.3'), 'native updater fallback version is current');
+assert.ok(installer.includes('95.31.4'), 'native updater fallback version is current');
 assert.match(manifest, /LauncherAurora/, 'Android has a default theme launcher alias');
 assert.match(manifest, /LauncherHalloween/, 'Android includes festive launcher aliases');
 assert.ok(manifest.includes('@drawable/animeweek_icon_crop_aurora'), 'Android launcher uses the cropped original Aurora emblem');
@@ -51,8 +53,24 @@ assert.match(notificationWorker, /PeriodicWorkRequest\.Builder/, 'background upd
 assert.match(notificationWorker, /12, TimeUnit\.HOURS/, 'background update checks run approximately every 12 hours');
 assert.match(notificationWorker, /NotificationCompat\.Builder/, 'background update worker posts Android notifications');
 assert.match(notificationWorker, /last_notified_version_code/, 'background update worker avoids duplicate notifications');
-assert.ok(updater.includes('Activar avisos automáticos'), 'update center offers notification opt-in');
-assert.ok(updater.includes('Desactivar avisos automáticos'), 'update center offers notification opt-out');
+assert.ok(updater.includes('Activar avisos de actualizaciones'), 'update center offers update notification opt-in');
+assert.ok(updater.includes('Desactivar avisos de actualizaciones'), 'update center offers update notification opt-out');
+
+assert.match(index, /<script src="airing-notifications\\.js"><\\/script>/, 'web app loads the native airing notification sync helper');
+assert.match(index, /AiringNotifications\\.sync\\(data\\.anime\\)/, 'library changes sync followed airing anime to Android');
+assert.match(airingBridge, /status \\|\\| ''\\)\\.toLowerCase\\(\\) !== 'airing'/, 'only followed anime marked as airing are tracked');
+assert.match(airingBridge, /coverSourceId/, 'episode notifications require an exact AniList media ID');
+assert.match(installer, /setTrackedAiringAnime/, 'native bridge receives followed airing anime');
+assert.match(installer, /enableAiringNotifications/, 'native bridge can enable episode notifications');
+assert.match(installer, /disableAiringNotifications/, 'native bridge can disable episode notifications');
+assert.match(main, /REQUEST_AIRING_NOTIFICATIONS/, 'Android handles episode notification permission results');
+assert.match(airingWorker, /graphql\\.anilist\\.co/, 'episode worker queries AniList only');
+assert.match(airingWorker, /6, TimeUnit\\.HOURS/, 'episode worker checks approximately every six hours');
+assert.match(airingWorker, /last_episode_/, 'episode worker deduplicates previously notified episodes');
+assert.match(airingWorker, /NotificationCompat\\.Builder/, 'episode worker posts native Android notifications');
+assert.ok(updater.includes('Activar avisos de episodios'), 'update center offers episode notification opt-in');
+assert.ok(updater.includes('Desactivar avisos de episodios'), 'update center offers episode notification opt-out');
+
 assert.equal(webManifest.icons[0].src, 'assets/theme-icons/aurora.webp');
 assert.equal(webManifest.icons[0].type, 'image/webp');
 for (const theme of themeNames) {
@@ -68,12 +86,12 @@ assert.match(installer, /getInstalledVersion/, 'native updater reports installed
 assert.match(installer, /getLongVersionCode/, 'native updater rejects old versionCode');
 assert.match(manifest, /REQUEST_INSTALL_PACKAGES/, 'app declares package-install permission');
 assert.match(paths, /external-files-path/, 'FileProvider exposes private downloaded APKs');
-assert.match(gradle, /9531003/, 'native versionCode has been advanced');
-assert.equal(pkg.version, '95.31.3');
+assert.match(gradle, /9531004/, 'native versionCode has been advanced');
+assert.equal(pkg.version, '95.31.4');
 assert.equal(latest.appId, 'com.animeweek.tracker');
 assert.ok(latest.version <= pkg.version, 'latest manifest does not advertise a version newer than the source under test');
 assert.equal(latest.android.enabled, true, 'the current stable Android Release is enabled');
-assert.ok(latest.android.versionCode <= 9531003, 'latest Android versionCode does not exceed the source under test');
+assert.ok(latest.android.versionCode <= 9531004, 'latest Android versionCode does not exceed the source under test');
 assert.ok(latest.android.apkUrl.endsWith('/AnimeWeek-Tracker-' + latest.version + '.apk'), 'latest manifest URL matches the versioned Release APK asset');
 assert.ok(latest.android.apkUrl.includes('/v' + latest.version + '/'), 'latest manifest points to the official APK for its advertised version');
 assert.ok(releaseWorkflow.includes('AnimeWeek-Tracker-${{ steps.version.outputs.version }}.apk'), 'release workflow asset name matches the APK URL published in latest.json');
