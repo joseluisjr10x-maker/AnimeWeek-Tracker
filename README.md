@@ -1,4 +1,4 @@
-# AnimeWeek Tracker v95.30.3
+# AnimeWeek Tracker v95.31.3
 
 Proyecto web y Android nativo basado en Capacitor 7.
 
@@ -7,6 +7,13 @@ Proyecto web y Android nativo basado en Capacitor 7.
 La app consulta `latest.json` en la rama `main` del repositorio oficial. Cuando se publica una versión Android, GitHub Actions compila el APK firmado, valida application ID, versionCode y certificado, publica el GitHub Release y actualiza el manifiesto. La aplicación descarga desde GitHub, verifica SHA-256, vuelve a comprobar paquete, versión y certificado instalado y abre el instalador de Android. Android siempre solicita confirmación.
 
 El manifiesto publicado sigue apuntando a la última versión estable hasta que se cree un Release firmado. La bandera `android.enabled` solo se activa mediante el workflow de publicación después de validar el APK.
+
+## Cambios de v95.31.3
+
+- La biblioteca permite ordenar los animes completados por fecha de finalización, del más reciente al más antiguo.
+- Las finalizaciones nuevas registran la fecha al cambiar el estado a Completado desde la ficha, selección rápida, edición y selección múltiple.
+- Los registros históricos sin fecha permanecen intactos y se agrupan al final como «Fecha de finalización desconocida».
+- Volver a confirmar un anime ya completado no altera su fecha; si se cambia a otro estado y después se completa de nuevo, se registra la nueva fecha.
 
 ## GitHub Actions Secrets
 
