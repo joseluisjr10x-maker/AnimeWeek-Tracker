@@ -56,18 +56,18 @@ assert.match(notificationWorker, /last_notified_version_code/, 'background updat
 assert.ok(updater.includes('Activar avisos de actualizaciones'), 'update center offers update notification opt-in');
 assert.ok(updater.includes('Desactivar avisos de actualizaciones'), 'update center offers update notification opt-out');
 
-assert.match(index, /<script src="airing-notifications\\.js"><\\/script>/, 'web app loads the native airing notification sync helper');
-assert.match(index, /AiringNotifications\\.sync\\(data\\.anime\\)/, 'library changes sync followed airing anime to Android');
-assert.match(airingBridge, /status \\|\\| ''\\)\\.toLowerCase\\(\\) !== 'airing'/, 'only followed anime marked as airing are tracked');
+assert.match(index, /<script src="airing-notifications\.js"><\\/script>/, 'web app loads the native airing notification sync helper');
+assert.match(index, /AiringNotifications\.sync\(data\.anime\)/, 'library changes sync followed airing anime to Android');
+assert.match(airingBridge, /status \\|\\| ''\)\.toLowerCase\(\) !== 'airing'/, 'only followed anime marked as airing are tracked');
 assert.match(airingBridge, /coverSourceId/, 'episode notifications require an exact AniList media ID');
 assert.match(installer, /setTrackedAiringAnime/, 'native bridge receives followed airing anime');
 assert.match(installer, /enableAiringNotifications/, 'native bridge can enable episode notifications');
 assert.match(installer, /disableAiringNotifications/, 'native bridge can disable episode notifications');
 assert.match(main, /REQUEST_AIRING_NOTIFICATIONS/, 'Android handles episode notification permission results');
-assert.match(airingWorker, /graphql\\.anilist\\.co/, 'episode worker queries AniList only');
-assert.match(airingWorker, /6, TimeUnit\\.HOURS/, 'episode worker checks approximately every six hours');
+assert.match(airingWorker, /graphql\.anilist\.co/, 'episode worker queries AniList only');
+assert.match(airingWorker, /6, TimeUnit\.HOURS/, 'episode worker checks approximately every six hours');
 assert.match(airingWorker, /last_episode_/, 'episode worker deduplicates previously notified episodes');
-assert.match(airingWorker, /NotificationCompat\\.Builder/, 'episode worker posts native Android notifications');
+assert.match(airingWorker, /NotificationCompat\.Builder/, 'episode worker posts native Android notifications');
 assert.ok(updater.includes('Activar avisos de episodios'), 'update center offers episode notification opt-in');
 assert.ok(updater.includes('Desactivar avisos de episodios'), 'update center offers episode notification opt-out');
 
