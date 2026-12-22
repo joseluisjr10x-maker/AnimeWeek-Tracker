@@ -50,7 +50,7 @@ public final class AiringEpisodeCheckWorker extends Worker {
     private static final String GRAPHQL_URL = "https://graphql.anilist.co";
     private static final String QUERY =
             "query ($ids: [Int]) { Page(page: 1, perPage: 50) { media(id_in: $ids, type: ANIME) { " +
-            "id title { userPreferred english romaji } " +
+            "id status title { userPreferred english romaji } nextAiringEpisode { airingAt episode } " +
             "airingSchedule(notYetAired: false, perPage: 1, sort: TIME_DESC) { nodes { airingAt episode } } " +
             "} } }";
 
@@ -125,15 +125,25 @@ public final class AiringEpisodeCheckWorker extends Worker {
                     JSONObject schedule = media.optJSONObject("airingSchedule");
                     JSONArray nodes = schedule == null ? null : schedule.optJSONArray("nodes");
                     JSONObject latest = nodes == null || nodes.length() == 0 ? null : nodes.optJSONObject(0);
-                    if (mediaId <= 0 || latest == null) continue;
+                    if (mediaId <= 0) continue;
+                    String key = "last_episode_" + mediaId;
+                    int previous = prefs.getInt(key, -1);
+                    if (latest == null) {
+                        JSONObject nextAiring = media.optJSONObject("nextAiringEpisode");
+                        int nextEpisode = nextAiring == null ? 0 : nextAiring.optInt("episode", 0);
+                        String mediaStatus = media.optString("status", "");
+                        // If this is a genuine premiere with no aired episode yet, episode 1 should notify.
+                        if (previous < 0 && (nextEpisode == 1 || "NOT_YET_RELEASED".equals(mediaStatus))) {
+                            prefs.edit().putInt(key, 0).apply();
+                        }
+                        continue;
+                    }
                     int episode = latest.optInt("episode", 0);
                     long airingAt = latest.optLong("airingAt", 0L);
                     if (episode <= 0 || airingAt <= 0L) continue;
 
-                    String key = "last_episode_" + mediaId;
-                    int previous = prefs.getInt(key, -1);
                     if (previous < 0) {
-                        // Establish a baseline so enabling notifications does not replay old episodes.
+                        // Existing shows start from their latest aired episode; old releases are not replayed.
                         prefs.edit().putInt(key, episode).apply();
                     } else if (episode > previous) {
                         String title = notificationTitle(media, mediaId, tracked);
