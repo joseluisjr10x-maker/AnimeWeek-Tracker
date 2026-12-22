@@ -56,7 +56,7 @@ assert.match(notificationWorker, /last_notified_version_code/, 'background updat
 assert.ok(updater.includes('Activar avisos de actualizaciones'), 'update center offers update notification opt-in');
 assert.ok(updater.includes('Desactivar avisos de actualizaciones'), 'update center offers update notification opt-out');
 
-assert.match(index, /<script src="airing-notifications\.js"><\\/script>/, 'web app loads the native airing notification sync helper');
+assert.ok(index.includes('<script src="airing-notifications.js"></script>'), 'web app loads the native airing notification sync helper');
 assert.match(index, /AiringNotifications\.sync\(data\.anime\)/, 'library changes sync followed airing anime to Android');
 assert.match(airingBridge, /status \\|\\| ''\)\.toLowerCase\(\) !== 'airing'/, 'only followed anime marked as airing are tracked');
 assert.match(airingBridge, /coverSourceId/, 'episode notifications require an exact AniList media ID');
