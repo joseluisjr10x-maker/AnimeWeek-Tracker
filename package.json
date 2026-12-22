@@ -2,7 +2,7 @@
   "name": "animeweek-tracker",
   "version": "95.31.4",
   "private": true,
-  "description": "AnimeWeek Tracker v95.31.4 adds completion-date sorting in the library while preserving legacy completion records with unknown dates.",
+  "description": "AnimeWeek Tracker v95.31.4 adds AniList-based new-episode notifications and a streamlined in-app Android update experience.",
   "scripts": {
     "android:add": "cap add android",
     "sync": "cap sync android",
