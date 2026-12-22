@@ -1,8 +1,8 @@
 {
   "name": "animeweek-tracker",
-  "version": "95.31.3",
+  "version": "95.31.4",
   "private": true,
-  "description": "AnimeWeek Tracker v95.31.3 adds completion-date sorting in the library while preserving legacy completion records with unknown dates.",
+  "description": "AnimeWeek Tracker v95.31.4 adds completion-date sorting in the library while preserving legacy completion records with unknown dates.",
   "scripts": {
     "android:add": "cap add android",
     "sync": "cap sync android",
@@ -10,7 +10,7 @@
     "doctor": "cap doctor",
     "test:weekly-integrity": "node tests/weekly-integrity.test.cjs",
     "test:update-center": "node tests/update-center.test.cjs",
-    "test:all": "node tests/weekly-integrity.test.cjs && npm run test:storage-persistence && node tests/update-center.test.cjs && node tests/agenda-priority.test.cjs && npm run test:continuity && npm run test:waitlist && npm run test:episode-sequence && npm run test:anime-detail && npm run test:completed-library-sort",
+    "test:all": "node tests/weekly-integrity.test.cjs && npm run test:storage-persistence && node tests/update-center.test.cjs && node tests/airing-notifications.test.cjs && node tests/agenda-priority.test.cjs && npm run test:continuity && npm run test:waitlist && npm run test:episode-sequence && npm run test:anime-detail && npm run test:completed-library-sort",
     "test:agenda-priority": "node tests/agenda-priority.test.cjs",
     "test:continuity": "node tests/agenda-continuity.test.cjs",
     "test:waitlist": "node tests/agenda-waitlist.test.cjs",
