@@ -1,0 +1,6 @@
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.AnimeWeekCompletedSort=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+'use strict';
+function completionTime(anime){const value=anime&&anime.completedAt;if(!value)return null;const time=typeof value==='number'?value:Date.parse(value);return Number.isFinite(time)?time:null;}
+function sortByCompletionDate(items,direction='newest'){const sign=direction==='oldest'?1:-1;return (Array.isArray(items)?items:[]).map((item,index)=>({item,index,time:completionTime(item)})).sort((a,b)=>{if(a.time===null&&b.time!==null)return 1;if(a.time!==null&&b.time===null)return -1;if(a.time!==null&&b.time!==null&&a.time!==b.time)return (a.time-b.time)*sign;const title=String(a.item?.title||'').localeCompare(String(b.item?.title||''),'es');return title||a.index-b.index;}).map(entry=>entry.item);}
+function applyStatusTransition(anime,nextStatus,now=Date.now()){if(!anime)return false;const wasCompleted=anime.status==='completed';if(nextStatus==='completed'&&!wasCompleted)anime.completedAt=new Date(now).toISOString();else if(nextStatus!=='completed'&&wasCompleted)delete anime.completedAt;anime.status=nextStatus;return true;}
+return {completionTime,sortByCompletionDate,applyStatusTransition};});
