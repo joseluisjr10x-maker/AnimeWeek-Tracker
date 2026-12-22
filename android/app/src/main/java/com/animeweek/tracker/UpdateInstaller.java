@@ -134,6 +134,7 @@ public final class UpdateInstaller {
     }
 
     public static final int REQUEST_POST_NOTIFICATIONS = 9531;
+    public static final int REQUEST_AIRING_NOTIFICATIONS = 9532;
 
     @JavascriptInterface
     public boolean areUpdateNotificationsEnabled() {
@@ -187,6 +188,84 @@ public final class UpdateInstaller {
         UpdateCheckWorker.schedule(activity);
         notifyWeb("notifications-enabled",
                 "Avisos activados. Revisaremos GitHub ahora y después aproximadamente cada 12 horas.");
+    }
+
+    @JavascriptInterface
+    public void setTrackedAiringAnime(String json) {
+        try {
+            JSONArray incoming = new JSONArray(json == null ? "[]" : json);
+            JSONArray safe = new JSONArray();
+            java.util.HashSet<Integer> seen = new java.util.HashSet<>();
+            for (int i = 0; i < incoming.length() && safe.length() < 100; i++) {
+                JSONObject item = incoming.optJSONObject(i);
+                if (item == null) continue;
+                int id = item.optInt("id", 0);
+                if (id <= 0 || !seen.add(id)) continue;
+                JSONObject clean = new JSONObject();
+                clean.put("id", id);
+                String title = item.optString("title", "Anime");
+                clean.put("title", title.length() > 160 ? title.substring(0, 160) : title);
+                safe.put(clean);
+            }
+            activity.getSharedPreferences(AiringEpisodeCheckWorker.PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit().putString(AiringEpisodeCheckWorker.KEY_TRACKED_JSON, safe.toString()).apply();
+        } catch (Exception error) {
+            android.util.Log.w("AnimeWeekEpisodes", "No se pudo guardar la lista de animes en emisión.", error);
+        }
+    }
+
+    @JavascriptInterface
+    public boolean areAiringNotificationsEnabled() {
+        boolean enabled = activity.getSharedPreferences(
+                AiringEpisodeCheckWorker.PREFS_NAME, Context.MODE_PRIVATE
+        ).getBoolean(AiringEpisodeCheckWorker.KEY_ENABLED, false);
+        if (!enabled) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+        return true;
+    }
+
+    @JavascriptInterface
+    public void enableAiringNotifications() {
+        mainHandler.post(() -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) {
+                activity.requestPermissions(
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        REQUEST_AIRING_NOTIFICATIONS
+                );
+                return;
+            }
+            scheduleAiringNotifications();
+        });
+    }
+
+    @JavascriptInterface
+    public void disableAiringNotifications() {
+        mainHandler.post(() -> {
+            AiringEpisodeCheckWorker.cancel(activity);
+            notifyWeb("airing-notifications-disabled", "Los avisos de nuevos episodios están desactivados.");
+        });
+    }
+
+    public void onAiringNotificationPermissionResult(boolean granted) {
+        if (granted) {
+            scheduleAiringNotifications();
+        } else {
+            notifyWeb("notifications-denied",
+                    "No se concedió el permiso de notificaciones. Puedes activarlo después desde Android.");
+        }
+    }
+
+    private void scheduleAiringNotifications() {
+        activity.getSharedPreferences(AiringEpisodeCheckWorker.PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putBoolean(AiringEpisodeCheckWorker.KEY_ENABLED, true).apply();
+        AiringEpisodeCheckWorker.schedule(activity);
+        notifyWeb("airing-notifications-enabled",
+                "Avisos de episodios activados. Consultaremos AniList aproximadamente cada 6 horas.");
     }
 
     @JavascriptInterface
