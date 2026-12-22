@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const {sortByCompletionDate,applyStatusTransition,completionTime}=require('../web/completed-library-sort.js');
+const items=[{id:'unknown',title:'Unknown',status:'completed'},{id:'newest',title:'Newest',status:'completed',completedAt:'2026-12-20T12:00:00.000Z'},{id:'oldest',title:'Oldest',status:'completed',completedAt:'2024-01-10T12:00:00.000Z'},{id:'middle',title:'Middle',status:'completed',completedAt:'2025-05-10T12:00:00.000Z'}];
+assert.deepEqual(sortByCompletionDate(items,'newest').map(x=>x.id),['newest','middle','oldest','unknown']);
+assert.deepEqual(sortByCompletionDate(items,'oldest').map(x=>x.id),['oldest','middle','newest','unknown']);
+assert.equal(completionTime(items[0]),null,'No se inventan fechas para datos antiguos');
+const anime={id:'fresh',title:'Fresh',status:'watching'};
+applyStatusTransition(anime,'completed',Date.parse('2026-12-22T10:00:00Z'));
+assert.equal(anime.completedAt,'2026-12-22T10:00:00.000Z');
+applyStatusTransition(anime,'completed',Date.parse('2026-12-23T10:00:00Z'));
+assert.equal(anime.completedAt,'2026-12-22T10:00:00.000Z','Reconfirmar completado no cambia la fecha');
+applyStatusTransition(anime,'planned');assert.equal('completedAt' in anime,false);
+applyStatusTransition(anime,'completed',Date.parse('2026-12-24T10:00:00Z'));
+assert.equal(anime.completedAt,'2026-12-24T10:00:00.000Z');
+const legacy={id:'legacy',status:'completed'};applyStatusTransition(legacy,'completed',Date.now());
+assert.equal('completedAt' in legacy,false,'Los registros históricos siguen sin fecha');
+console.log('OK: orden por finalización, fechas desconocidas y transiciones de estado.');
